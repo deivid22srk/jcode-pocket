@@ -1,5 +1,5 @@
 import { fileChanges, replacementHunk } from '../diff';
-import { parseMarkdown, tokenizeCode } from '../markdown';
+import { parseInline, parseMarkdown, tokenizeCode } from '../markdown';
 
 describe('replacementHunk', () => {
   it('mantém contexto e marca -/+', () => {
@@ -41,6 +41,18 @@ describe('parseMarkdown', () => {
     const blocks = parseMarkdown('```\nabc');
     expect(blocks).toHaveLength(1);
     expect(blocks[0].kind).toBe('code');
+  });
+});
+
+describe('parseInline', () => {
+  it('underscore dentro de palavra (snake_case) nao vira italico', () => {
+    const nodes = parseInline('responda POCKETCODE_E2E_OK exatamente');
+    expect(nodes.some((n) => n.kind === 'italic')).toBe(false);
+    expect(nodes.map((n) => (n.kind === 'text' ? n.text : '')).join('')).toContain('POCKETCODE_E2E_OK');
+  });
+  it('italico com underscore em palavra isolada continua funcionando', () => {
+    const nodes = parseInline('texto _enfase_ aqui');
+    expect(nodes.some((n) => n.kind === 'italic')).toBe(true);
   });
 });
 

@@ -25,8 +25,19 @@ export function parseInline(text: string): Inline[] {
   let m: RegExpExecArray | null;
   const push = (t: string) => { if (t) out.push({ kind: 'text', text: t }); };
   while ((m = re.exec(text)) !== null) {
-    push(text.slice(last, m.index));
     const tok = m[0];
+    // Ênfase com underscore NÃO vale dentro de palavra (ex.: POCKETCODE_E2E_OK):
+    // se houver letra/dígito dos dois lados, o token é texto literal.
+    if (tok.startsWith('_')) {
+      const before = text[m.index - 1] ?? '';
+      const after = text[m.index + tok.length] ?? '';
+      if (/[\w]/.test(before) && /[\w]/.test(after)) {
+        push(text.slice(last, m.index + tok.length));
+        last = m.index + tok.length;
+        continue;
+      }
+    }
+    push(text.slice(last, m.index));
     if (tok.startsWith('`')) out.push({ kind: 'code', text: tok.slice(1, -1) });
     else if (tok.startsWith('**')) out.push({ kind: 'bold', children: parseInline(tok.slice(2, -2)) });
     else if (tok.startsWith('~~')) out.push({ kind: 'italic', children: parseInline(tok.slice(2, -2)) });

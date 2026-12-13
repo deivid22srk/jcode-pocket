@@ -173,6 +173,6 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.lg },
   plusBtn: { width: 50, height: 50, borderRadius: 25, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 1 },
   pill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderWidth: 1, borderRadius: 27, paddingLeft: 19, paddingRight: 6, paddingVertical: 6, minHeight: 54 },
-  input: { flex: 1, fontSize: 16, lineHeight: 21, maxHeight: 118, paddingTop: 10, paddingBottom: 10 },
+  input: { flex: 1, fontSize: 16, lineHeight: 21, maxHeight: 118, paddingTop: 10, paddingBottom: 10, outlineWidth: 0 },
   sendBtn: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
 });
