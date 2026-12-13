@@ -19,7 +19,14 @@ case "$ARCH_RAW" in
 esac
 
 is_termux() {
-  [ -n "${TERMUX_VERSION:-}" ] || [ -d /data/data/com.termux ] || [ "$(uname -s)" = "Android" ]
+  # NOTE: do NOT test for /data/data/com.termux existence — inside
+  # proot-distro that path is still visible (bind-mounted), which would
+  # falsely flag a working Ubuntu session as Termux. Native Termux always
+  # sets TERMUX_VERSION and PREFIX, and reports uname -o = Android.
+  [ -n "${TERMUX_VERSION:-}" ] && return 0
+  [ "${PREFIX:-}" = "/data/data/com.termux/files/usr" ] && return 0
+  [ "$(uname -o 2>/dev/null || true)" = "Android" ] && return 0
+  return 1
 }
 
 print_termux_help() {
