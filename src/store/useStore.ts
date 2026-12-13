@@ -37,11 +37,12 @@ interface Meta {
   activeComputerId: string | null;
   deviceId: string;
   recentDirs: string[];
+  sessionId: string | null;
 }
 
 const defaultMeta = (): Meta => ({
   onboarded: false, themeMode: 'system', lang: 'pt', notifications: false,
-  computers: [], activeComputerId: null, deviceId: newDeviceId(), recentDirs: [],
+  computers: [], activeComputerId: null, deviceId: newDeviceId(), recentDirs: [], sessionId: null,
 });
 
 let conn: GatewayConnection | null = null;
@@ -82,6 +83,7 @@ interface StoreState {
   selectedFile: (FileChange & { toolName: string }) | null;
   providerResult: { name: string; message: string; at: number } | null;
   dirListing: { path: string; entries: { name: string; is_dir: boolean }[]; error: string | null } | null;
+  savedSessionId: string | null;
   savedSessions: Record<string, boolean>;
 
   hydrate: () => Promise<void>;
@@ -150,7 +152,7 @@ interface StoreState {
 function metaOf(s: StoreState): Meta {
   return {
     onboarded: s.onboarded, themeMode: s.themeMode, lang: s.lang, notifications: s.notificationsEnabled,
-    computers: s.computers, activeComputerId: s.activeComputerId, deviceId: s.deviceId, recentDirs: s.recentDirs,
+    computers: s.computers, activeComputerId: s.activeComputerId, deviceId: s.deviceId, recentDirs: s.recentDirs, sessionId: s.savedSessionId,
   };
 }
 
@@ -170,6 +172,12 @@ export const useStore = create<StoreState>((set, get) => {
     const before = get().chat;
     const after = reduceChat(before, { ...ev } as never);
     set({ chat: after });
+    // Persiste a sessão atual para reconectar nela ao reabrir o app
+    // (sem isso, todo cold start criava uma sessão nova no servidor).
+    if (after.sessionId && after.sessionId !== before.sessionId && !get().demo) {
+      set({ savedSessionId: after.sessionId });
+      void persistMeta(metaOf(get()));
+    }
     // Notificação local quando um turno nosso termina (sem push remoto no Android).
     if (after.lastTurnEndedAt && after.lastTurnEndedAt !== before.lastTurnEndedAt && !get().demo) {
       const body = after.lastError ?? translate(get().lang, 'thinking').replace('…', '') + ' ✓';
@@ -192,7 +200,7 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
-    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, dirListing: null, savedSessions: {},
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, dirListing: null, savedSessionId: null, savedSessions: {},
 
     setSelectedTool: (t) => set({ selectedTool: t }),
     setSelectedFile: (f) => set({ selectedFile: f }),
@@ -255,7 +263,7 @@ export const useStore = create<StoreState>((set, get) => {
           set({
             hydrated: true, onboarded: m.onboarded, themeMode: m.themeMode, lang: m.lang,
             notificationsEnabled: m.notifications, computers: m.computers, activeComputerId: m.activeComputerId,
-            deviceId: m.deviceId || newDeviceId(), recentDirs: m.recentDirs ?? [],
+            deviceId: m.deviceId || newDeviceId(), recentDirs: m.recentDirs ?? [], savedSessionId: m.sessionId ?? null,
           });
           return;
         } catch { /* meta corrompido: começa limpo */ }
@@ -273,7 +281,7 @@ export const useStore = create<StoreState>((set, get) => {
     addComputer: async (c, token) => {
       await vaultSet(tokenKey(c.id), token);
       const computers = [...get().computers.filter((x) => x.id !== c.id), c];
-      set({ computers, activeComputerId: c.id, demo: false });
+      set({ computers, activeComputerId: c.id, demo: false, savedSessionId: null });
       void persistMeta(metaOf({ ...get(), computers, activeComputerId: c.id }));
       await get().connectActive();
     },
@@ -283,14 +291,14 @@ export const useStore = create<StoreState>((set, get) => {
       const computers = get().computers.filter((x) => x.id !== id);
       const active = get().activeComputerId === id ? (computers[0]?.id ?? null) : get().activeComputerId;
       if (get().activeComputerId === id) get().disconnect();
-      set({ computers, activeComputerId: active, chat: initialChatState() });
+      set({ computers, activeComputerId: active, chat: initialChatState(), savedSessionId: get().activeComputerId === id ? null : get().savedSessionId });
       void persistMeta(metaOf({ ...get(), computers, activeComputerId: active }));
       if (active) await get().connectActive();
     },
 
     switchComputer: async (id) => {
       get().disconnect();
-      set({ activeComputerId: id, chat: initialChatState(), demo: false });
+      set({ activeComputerId: id, chat: initialChatState(), demo: false, savedSessionId: null });
       void persistMeta(metaOf({ ...get(), activeComputerId: id }));
       await get().connectActive();
     },
@@ -319,7 +327,7 @@ export const useStore = create<StoreState>((set, get) => {
         onEvent: (ev) => applyServerEvent(ev),
         onPhase: (phase, detail) => applyLocal({ type: 'local:phase', phase, detail }),
       });
-      conn.setSession(get().chat.sessionId);
+      conn.setSession(get().chat.sessionId ?? get().savedSessionId);
       conn.start();
     },
 
@@ -525,6 +533,10 @@ export const useStore = create<StoreState>((set, get) => {
       }
       if (dir) applyLocal({ type: 'local:workingDir', workingDir: dir });
       applyLocal({ type: 'local:reset', sessionId });
+      if (!st.demo) {
+        set({ savedSessionId: sessionId });
+        void persistMeta(metaOf({ ...get(), savedSessionId: sessionId }));
+      }
       if (st.demo) {
         // Na simulação, trocar de sessão só troca o id/título exibido.
         patchChat({ ...seedDemoState(get().chat), sessionId, sessionTitle: sessionId ? get().chat.sessionTitles[sessionId] ?? null : null, entries: sessionId ? get().chat.entries : [] });
