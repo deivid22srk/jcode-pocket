@@ -77,6 +77,7 @@ interface StoreState {
   demo: boolean;
   chat: ChatState;
   selectedTool: ToolEntry | null;
+  savedSessions: Record<string, boolean>;
 
   hydrate: () => Promise<void>;
   setOnboarded: (v: boolean) => void;
@@ -109,6 +110,20 @@ interface StoreState {
   clearConversation: () => void;
   extractMemory: () => void;
   cloneSession: () => void;
+  runtimeCommand: (command: string, args?: string[]) => void;
+  reloadServer: (force?: boolean) => void;
+  rewindTo: (messageIndex: number) => void;
+  rewindUndo: () => void;
+  resumeAll: () => void;
+  transferSession: () => void;
+  setFeature: (feature: 'memory' | 'swarm' | 'autoreview' | 'autojudge', enabled: boolean) => void;
+  setSessionSaved: (saved: boolean) => void;
+  runSubagent: (prompt: string) => void;
+  setSubagentModel: (model: string | null) => void;
+  refreshModels: () => void;
+  runShell: (command: string) => void;
+  setServiceTier: (tier: string) => void;
+  setTransport: (mode: string) => void;
 }
 
 function metaOf(s: StoreState): Meta {
@@ -142,9 +157,13 @@ export const useStore = create<StoreState>((set, get) => {
     }
   };
 
+  const demoRuntime = (label: string) => {
+    applyServerEvent({ type: 'runtime_command_result', id: 1, command: 'demo', data: { simulated: true }, message: `[Simulação] ${label}` } as never);
+  };
+
   return {
     hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
-    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null,
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, savedSessions: {},
 
     setSelectedTool: (t) => set({ selectedTool: t }),
 
@@ -299,6 +318,62 @@ export const useStore = create<StoreState>((set, get) => {
     clearConversation: () => { if (!get().demo) conn?.send({ type: 'clear' }); else patchChat(seedDemoState(initialChatState())); },
     extractMemory: () => { if (!get().demo) conn?.send({ type: 'trigger_memory_extraction' }); },
     cloneSession: () => { if (!get().demo) conn?.send({ type: 'split' }); },
+
+    runtimeCommand: (command, args = []) => {
+      if (get().demo) { demoRuntime(`${command} ${args.join(' ')}`.trim()); return; }
+      conn?.send({ type: 'runtime_command', command, args });
+    },
+    reloadServer: (force = false) => {
+      if (get().demo) { demoRuntime('reload do servidor (simulação)'); return; }
+      conn?.send({ type: 'reload', force });
+    },
+    rewindTo: (messageIndex) => {
+      if (get().demo) { demoRuntime(`rewind para a mensagem ${messageIndex} (simulação)`); return; }
+      conn?.send({ type: 'rewind', message_index: messageIndex });
+      conn?.send({ type: 'get_history' });
+    },
+    rewindUndo: () => {
+      if (get().demo) { demoRuntime('rewind undo (simulação)'); return; }
+      conn?.send({ type: 'rewind_undo' });
+      conn?.send({ type: 'get_history' });
+    },
+    resumeAll: () => get().runtimeCommand('continue'),
+    transferSession: () => {
+      if (get().demo) { demoRuntime('transfer para nova sessão (simulação)'); return; }
+      conn?.send({ type: 'transfer' });
+      conn?.send({ type: 'get_history' });
+    },
+    setFeature: (feature, enabled) => {
+      if (get().demo) { demoRuntime(`${feature} ${enabled ? 'on' : 'off'} (simulação)`); return; }
+      conn?.send({ type: 'set_feature', feature, enabled });
+    },
+    setSessionSaved: (saved) => {
+      const sid = get().chat.sessionId;
+      if (sid) set({ savedSessions: { ...get().savedSessions, [sid]: saved } });
+      if (get().demo) { demoRuntime(`${saved ? 'salvar' : 'remover salvar'} (simulação)`); return; }
+      conn?.send({ type: 'set_session_saved', saved });
+    },
+    runSubagent: (prompt) => {
+      if (get().demo) { demoRuntime('subagente iniciado (simulação)'); return; }
+      conn?.send({ type: 'run_subagent', prompt, subagent_type: 'general' });
+    },
+    setSubagentModel: (model) => {
+      if (get().demo) { demoRuntime(`modelo do subagente: ${model ?? 'herdar'} (simulação)`); return; }
+      conn?.send({ type: 'set_subagent_model', model: model ?? undefined });
+    },
+    refreshModels: () => get().runtimeCommand('refresh_model_list'),
+    runShell: (command) => {
+      if (get().demo) { demoRuntime(`shell: ${command} (simulação)`); return; }
+      conn?.send({ type: 'input_shell', command });
+    },
+    setServiceTier: (tier) => {
+      if (get().demo) { demoRuntime(`service tier ${tier} (simulação)`); return; }
+      conn?.send({ type: 'set_service_tier', service_tier: tier });
+    },
+    setTransport: (mode) => {
+      if (get().demo) { demoRuntime(`transporte ${mode} (simulação)`); return; }
+      conn?.send({ type: 'set_transport', transport: mode });
+    },
 
     switchSession: (sessionId, workingDir) => {
       const st = get();

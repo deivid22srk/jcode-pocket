@@ -64,7 +64,7 @@ gateway (sem botão na UI) · 🚫 fora do escopo mobile por enquanto.
 | Memória | ✅ `trigger_memory_extraction`, eventos `memory_*` | Chat (menu) | 🟡 dispara extração; leitura/edição da memória é do CLI (`jcode memory`) |
 | Skills | ✅ `history.skills` + `message.active_skill` | Composer (`/skill`) | ✅ |
 | MCP | 🟡 `history.mcp_servers`, `mcp_ready`, `mcp_status` | Modelos (status) | 🟡 só leitura de status; gerenciar MCP é CLI/TUI |
-| Comandos `/` | 🟡 maioria é da TUI; requests próprias: `compact`, `clear` | Composer | 🟡 cardápio só com ações reais mapeadas |
+| Comandos `/` | ✅ cardápio completo do registry da TUI classificado por caminho real (`runtime_command`, requests, navegação/UI, prompts ao agente) | Composer + folha `/help` | ✅ funcionais ligáveis de verdade; indisponíveis listados com motivo, sem botão falso |
 | Todos/plano | ✅ `get_todos` → `todos` (payload serializado) | Chat (card Plano) | 🟡 exibe o snapshot como texto |
 
 ## Conexão, segurança, extras

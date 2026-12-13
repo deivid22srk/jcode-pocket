@@ -51,6 +51,14 @@ export interface SystemEntry {
   role: 'system';
   kind: 'info' | 'warn' | 'error';
   text: string;
+  /** Resultado de runtime_command/input_shell: renderiza como bolha Markdown. */
+  runtime?: boolean;
+}
+
+export interface RuntimeResult {
+  command: string;
+  message: string;
+  data: unknown;
 }
 
 export type TranscriptEntry = AssistantEntry | UserEntry | SystemEntry;
@@ -82,6 +90,13 @@ export interface ChatState {
   agents: AgentInfo[];
   swarms: SwarmInfo[];
   todosPayload: string | null;
+  serviceTier: string | null;
+  transport: string | null;
+  autoreview: boolean | null;
+  autojudge: boolean | null;
+  memoryEnabled: boolean | null;
+  swarmEnabled: boolean | null;
+  runtimeResults: RuntimeResult[];
   accountUsage: unknown | null;
   lastTurnEndedAt: number | null;
   lastError: string | null;
@@ -97,7 +112,8 @@ export function initialChatState(): ChatState {
     provider: null, model: null, models: [], modelRoutes: [], effort: null, oauthLabel: null,
     skills: [], mcpServers: [], mcpToolCount: null,
     processing: false, activeRequestId: null, status: '', tokens: { input: 0, output: 0 },
-    entries: [], agents: [], swarms: [], todosPayload: null, accountUsage: null,
+    entries: [], agents: [], swarms: [], todosPayload: null, serviceTier: null, transport: null,
+    autoreview: null, autojudge: null, memoryEnabled: null, swarmEnabled: null, runtimeResults: [], accountUsage: null,
     lastTurnEndedAt: null, lastError: null,
   };
 }
@@ -268,6 +284,9 @@ function applyHistory(s: ChatState, ev: HistoryEvent, metaOnly: boolean): void {
   s.serverVersion = ev.server_version ?? s.serverVersion;
   s.effort = ev.reasoning_effort ?? s.effort;
   s.oauthLabel = ev.provider_oauth_account_label ?? s.oauthLabel;
+  s.serviceTier = ev.service_tier ?? s.serviceTier;
+  if (typeof ev.autoreview_enabled === 'boolean') s.autoreview = ev.autoreview_enabled;
+  if (typeof ev.autojudge_enabled === 'boolean') s.autojudge = ev.autojudge_enabled;
   if (ev.display_title) {
     s.sessionTitle = ev.display_title;
     if (s.sessionId) s.sessionTitles[s.sessionId] = ev.display_title;
@@ -339,6 +358,51 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
     case 'reasoning_effort_changed':
       if (typeof e.effort === 'string') s.effort = e.effort;
       else if (typeof e.reasoning_effort === 'string') s.effort = e.reasoning_effort;
+      if (typeof e.model === 'string' && e.model) s.model = e.model;
+      if (typeof e.error === 'string' && e.error) system(s, `Não foi possível mudar o esforço: ${e.error}`, 'error');
+      return s;
+    case 'service_tier_changed':
+      if (typeof e.service_tier === 'string' && e.service_tier) s.serviceTier = e.service_tier;
+      if (typeof e.error === 'string' && e.error) system(s, `Não foi possível mudar o service tier: ${e.error}`, 'error');
+      return s;
+    case 'transport_changed':
+      if (typeof e.transport === 'string' && e.transport) s.transport = e.transport;
+      if (typeof e.error === 'string' && e.error) system(s, `Não foi possível mudar o transporte: ${e.error}`, 'error');
+      return s;
+    case 'runtime_command_result': {
+      const message = typeof e.message === 'string' && e.message.trim()
+        ? e.message
+        : JSON.stringify(e.data ?? {}, null, 2);
+      const command = String(e.command ?? 'runtime');
+      s.runtimeResults = [...s.runtimeResults, { command, message, data: e.data ?? null }].slice(-6);
+      const data = (e.data && typeof e.data === 'object') ? e.data as Record<string, unknown> : null;
+      if (data && typeof data.enabled === 'boolean') {
+        if (command === 'memory') s.memoryEnabled = data.enabled;
+        if (command === 'swarm') s.swarmEnabled = data.enabled;
+        if (command === 'autoreview') s.autoreview = data.enabled;
+        if (command === 'autojudge') s.autojudge = data.enabled;
+      }
+      if (command === 'refresh_model_list' && Array.isArray(data?.models)) s.models = data.models as string[];
+      s.entries.push({ id: lid(), role: 'system', kind: 'info', text: message, runtime: true });
+      return s;
+    }
+    case 'input_shell_result': {
+      const r = (e.result && typeof e.result === 'object') ? e.result as Record<string, unknown> : {};
+      const exit = typeof r.exit_code === 'number' ? r.exit_code : null;
+      const header = `$ ${String(r.command ?? '')}`;
+      const body = typeof r.output === 'string' && r.output ? r.output : '(sem saída)';
+      const footer = exit != null ? `\n\n(fim com código ${exit}${typeof r.duration_ms === 'number' ? ` em ${r.duration_ms}ms` : ''})` : '';
+      s.entries.push({
+        id: lid(), role: 'system',
+        kind: r.failed_to_start || (exit != null && exit !== 0) ? 'error' : 'info',
+        text: `${header}
+
+${body}${footer}`, runtime: true,
+      });
+      return s;
+    }
+    case 'resume_all_result':
+      system(s, String(e.message ?? 'Sessões retomadas.'), 'info');
       return s;
     case 'available_models_updated':
       if (Array.isArray(e.available_models) && e.available_models.length) s.models = e.available_models as string[];

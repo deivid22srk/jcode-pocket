@@ -146,6 +146,7 @@ const pt = {
   featStreaming: 'Streaming ao vivo',
   featTools: 'Ferramentas e diffs',
   featAgents: 'Vários agentes',
+  help: 'Ajuda',
 } as const;
 
 export type DictKey = keyof typeof pt;
@@ -293,6 +294,7 @@ const en: Record<DictKey, string> = {
   featStreaming: 'Live streaming',
   featTools: 'Tools and diffs',
   featAgents: 'Multiple agents',
+  help: 'Help',
 };
 
 const dicts: Record<Lang, Record<DictKey, string>> = { pt, en };

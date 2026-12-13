@@ -16,7 +16,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const style = document.createElement('style');
-    style.textContent = 'textarea:focus,input:focus{outline:none !important;box-shadow:none !important}';
+    style.textContent = 'textarea:focus,input:focus,[tabindex]:focus{outline:none !important;box-shadow:none !important}';
     document.head.appendChild(style);
     return () => { style.remove(); };
   }, []);

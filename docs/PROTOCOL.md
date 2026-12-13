@@ -114,6 +114,35 @@ De `Request` em `wire.rs` — subconjunto que a UI realmente envia:
 | `comm_message` | `from_session`, `message`, `to_session?`, `tldr?` | mensagem entre agentes |
 | `comm_spawn` | `session_id`, `initial_message?`, `label?`, `model?`, `effort?` | novo agente no swarm |
 
+O app também usa `runtime_command` (comandos executados pelo runtime do
+servidor, nunca como prompt ao modelo — extraído de
+`jcode-harness-api/src/runtime_commands.rs`):
+
+| `command` | args | Resultado |
+|---|---|---|
+| `skills` / `context` / `info` / `cache` | `[]` (status) | evento `runtime_command_result` |
+| `usage` / `auth` / `subscription` / `telemetry` | `[]` | idem |
+| `memory` | `[]` status · `[extract]` · `[on\|off\|toggle]` | idem |
+| `swarm` / `autoreview` / `autojudge` | `[]` status · `[on\|off\|toggle]` | idem |
+| `transport` | `[]` · `[auto\|https\|websocket]` | idem |
+| `fast` | `[]` alterna · `[on\|ultra\|off\|flex\|auto\|status]` | idem |
+| `premium` | `[]` status · `[normal\|one\|zero\|toggle-*]` (só Copilot) | idem |
+| `agents` | `[]` status · `[role, model\|default]` | idem |
+| `subagent_model` | `[]` · `[model\|default]` | idem |
+| `remote` | `[status\|pair\|on\|off\|help\|revoke <alvo>]` | idem |
+| `overnight` | `[status\|log\|review\|cancel\|help]` ou `[duração, missão…]` | idem |
+| `productivity` / `initiatives` / `provider_test_coverage` | `[]` | idem |
+| `review` / `judge` | `[foco…]` (opcional) — spawna sessão one-shot | idem |
+| `logout` | `[provedor, "confirm"]` (exige confirmação explícita) | idem |
+| `refresh_model_list` / `continue` | `[]` | idem |
+| `server_reload` | `[]` (preserva estado; força bruta não exposta) | idem + `reloading` |
+
+E `input_shell {command}` (executa `!cmd` na sessão; resposta em
+`input_shell_result` — mesmo timeout de ~1,5s do `stdin_request` documentado
+nos gotchas para comandos interativos; comandos rápidos como `git status`
+funcionam). O resultado de `runtime_command`/`input_shell` é renderizado no
+chat como mensagem Markdown do sistema (`runtime_command_result.message`).
+
 Demais variantes do enum (debug, applets, voz, `stdin_response`, troca de
 conta, `set_route` estruturado…) não são enviadas por este app — ver FEATURES.md.
 

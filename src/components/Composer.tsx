@@ -1,14 +1,13 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../theme/useTheme';
 import { radius, spacing } from '../theme/tokens';
 import { useT } from '../i18n/useT';
 import { tap } from './ui';
-import type { Attachment } from '../store/useStore';
-
-export type SlashAction = 'compact' | 'clear' | 'memory' | 'clone' | 'skill';
+import { useStore, type Attachment } from '../store/useStore';
+import { searchSlashCommands } from '../lib/slash';
 
 interface Props {
   processing: boolean;
@@ -16,13 +15,13 @@ interface Props {
   agentName?: string;
   onSend: (text: string, attachments: Attachment[], activeSkill: string | null) => void;
   onStop: () => void;
-  onSlash: (action: SlashAction, skill?: string) => void;
+  onSlashCommand: (commandId: string) => void;
 }
 
 // Composer flutuante estilo Grok Bot/Cue: botão "+" em círculo separado à
 // esquerda, campo pill branco com sombra e botão circular à direita
 // (preto com seta quando há texto; quadrado quando está trabalhando).
-export function Composer({ processing, skills, agentName, onSend, onStop, onSlash }: Props) {
+export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand }: Props) {
   const { colors } = useTheme();
   const t = useT();
   const [text, setText] = useState('');
@@ -30,18 +29,17 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
   const [activeSkill, setActiveSkill] = useState<string | null>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
-  const slashQuery = text.startsWith('/') ? text.slice(1).toLowerCase() : null;
-  const slashItems = useMemo(() => {
+  const lang = useStore((st) => st.lang);
+  const slashQuery = text.startsWith('/') ? text.slice(1) : null;
+  const slashItems = useMemo(
+    () => (slashQuery == null ? [] : searchSlashCommands(slashQuery, lang).slice(0, 7)),
+    [slashQuery, lang],
+  );
+  const slashSkills = useMemo(() => {
     if (slashQuery == null) return [];
-    const items: { id: string; label: string; hint: string; action: SlashAction; skill?: string }[] = [
-      { id: 'compact', label: t('compactContext'), hint: 'compact', action: 'compact' },
-      { id: 'clear', label: t('clearConversation'), hint: 'clear', action: 'clear' },
-      { id: 'memory', label: t('extractMemory'), hint: 'memória', action: 'memory' },
-      { id: 'clone', label: t('cloneSession'), hint: 'split', action: 'clone' },
-      ...skills.map((s) => ({ id: `skill:${s}`, label: s, hint: 'skill', action: 'skill' as const, skill: s })),
-    ];
-    return slashQuery ? items.filter((i) => i.label.toLowerCase().includes(slashQuery) || i.hint.includes(slashQuery)) : items;
-  }, [slashQuery, skills, t]);
+    const q = slashQuery.toLowerCase();
+    return skills.filter((sk) => !q || sk.toLowerCase().includes(q)).slice(0, 4);
+  }, [slashQuery, skills]);
 
   const pickPhoto = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -75,23 +73,43 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-      {slashQuery != null && slashItems.length ? (
+      {slashQuery != null && (slashItems.length || slashSkills.length) ? (
         <View style={[styles.slashBox, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}>
           <Text style={[styles.slashHead, { color: colors.textFaint }]}>{t('slashCommands')}</Text>
+          <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {slashItems.map((item) => (
             <Pressable
-              key={item.id} accessibilityRole="button" accessibilityLabel={item.label} style={styles.slashItem}
+              key={item.id} accessibilityRole="button" accessibilityLabel={item.label[lang]} style={styles.slashItem}
               onPress={() => {
                 tap();
-                if (item.action === 'skill' && item.skill) { setActiveSkill(item.skill); setText(''); }
-                else { onSlash(item.action); setText(''); }
+                if (item.id === 'attach') void pickPhoto();
+                else onSlashCommand(item.id);
+                setText('');
                 inputRef.current?.focus();
               }}
             >
-              <Text style={{ color: colors.text, fontFamily: 'monospace', fontWeight: '700', fontSize: 13.5 }}>{item.action === 'skill' ? `/${item.skill}` : `/${item.hint}`}</Text>
-              <Text style={{ color: colors.textMuted, fontSize: 14.5, fontWeight: '600' }}>{item.label}</Text>
+              <Text style={[styles.slashName, { color: colors.text }]}>/{item.name}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontWeight: '600' }}>{item.label[lang]}</Text>
+                <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12.5 }}>{item.desc[lang]}</Text>
+              </View>
             </Pressable>
           ))}
+          {slashSkills.length ? (
+            <>
+              <Text style={[styles.slashHead, { color: colors.textFaint }]}>{t('skills')}</Text>
+              {slashSkills.map((sk) => (
+                <Pressable
+                  key={sk} accessibilityRole="button" accessibilityLabel={sk} style={styles.slashItem}
+                  onPress={() => { tap(); setActiveSkill(sk); setText(''); inputRef.current?.focus(); }}
+                >
+                  <Text style={[styles.slashName, { color: colors.text }]}>/{sk}</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 14.5, fontWeight: '600' }}>{t('skills')}</Text>
+                </Pressable>
+              ))}
+            </>
+          ) : null}
+          </ScrollView>
         </View>
       ) : null}
 
@@ -162,7 +180,8 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
 const styles = StyleSheet.create({
   slashBox: { borderWidth: 1, borderRadius: radius.xl, padding: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, gap: 2 },
   slashHead: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', paddingHorizontal: spacing.sm, paddingVertical: 5 },
-  slashItem: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 46, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  slashItem: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 50, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  slashName: { fontFamily: 'monospace', fontWeight: '700', fontSize: 13.5, minWidth: 118 },
   redirectHint: { flexDirection: 'row', gap: 7, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 9, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.pill },
   attachRow: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, flexWrap: 'wrap' },
   thumbWrap: { position: 'relative' },

@@ -52,7 +52,21 @@ export type GatewayRequest =
   | { type: 'comm_list'; id: number; session_id: string }
   | { type: 'comm_list_swarms'; id: number; session_id: string }
   | { type: 'comm_message'; id: number; from_session: string; message: string; to_session?: string; tldr?: string }
-  | { type: 'comm_spawn'; id: number; session_id: string; initial_message?: string; label?: string };
+  | { type: 'comm_spawn'; id: number; session_id: string; initial_message?: string; label?: string }
+  | { type: 'reload'; id: number; force?: boolean }
+  | { type: 'rewind'; id: number; message_index: number }
+  | { type: 'rewind_undo'; id: number }
+  | { type: 'resume_all_sessions'; id: number }
+  | { type: 'transfer'; id: number }
+  | { type: 'set_feature'; id: number; feature: 'memory' | 'swarm' | 'autoreview' | 'autojudge'; enabled: boolean }
+  | { type: 'set_session_saved'; id: number; saved: boolean; label?: string }
+  | { type: 'set_service_tier'; id: number; service_tier: string }
+  | { type: 'set_transport'; id: number; transport: string }
+  | { type: 'run_subagent'; id: number; prompt: string; subagent_type: string; model?: string; session_id?: string }
+  | { type: 'set_subagent_model'; id: number; model?: string | null }
+  | { type: 'refresh_models'; id: number }
+  | { type: 'input_shell'; id: number; command: string }
+  | { type: 'runtime_command'; id: number; command: string; args?: string[] };
 
 export interface HistoryEvent {
   type: 'history';
@@ -72,6 +86,9 @@ export interface HistoryEvent {
   server_version?: string | null;
   reasoning_effort?: string | null;
   provider_oauth_account_label?: string | null;
+  service_tier?: string | null;
+  autoreview_enabled?: boolean;
+  autojudge_enabled?: boolean;
   display_title?: string;
   was_interrupted?: boolean | null;
   // campos tolerados/extras de versões do servidor
@@ -144,6 +161,12 @@ export type ServerEvent =
   | { type: 'split_response'; id: number; new_session_id: string; new_session_name?: string }
   | { type: 'compact_result'; id: number; message: string; success: boolean }
   | { type: 'reloading'; [k: string]: unknown }
+  | { type: 'runtime_command_result'; id: number; command: string; data: unknown; message: string }
+  | { type: 'input_shell_result'; result: { command: string; cwd?: string; output: string; exit_code?: number; duration_ms?: number; truncated?: boolean; failed_to_start?: boolean } }
+  | { type: 'resume_all_result'; id: number; resumed: number; skipped: number; message: string; resumed_sessions?: string[] }
+  | { type: 'service_tier_changed'; id?: number; service_tier?: string; error?: string; pending?: boolean }
+  | { type: 'transport_changed'; id?: number; transport?: string; error?: string }
+  | { type: 'reasoning_effort_changed'; id?: number; effort?: string; model?: string; error?: string }
   | { type: string; id?: number; [k: string]: unknown };
 
 export interface HealthResponse {

@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Banner, Chip } from '../src/components/ui';
-import { Composer, type SlashAction } from '../src/components/Composer';
+import { Composer } from '../src/components/Composer';
+import { OptionsDialog, PromptDialog, type DialogOption } from '../src/components/Dialogs';
+import { SLASH_COMMANDS, slashById } from '../src/lib/slash';
 import { MarkdownView } from '../src/components/MarkdownView';
 import { ToolCard } from '../src/components/ToolCard';
 import { RenameDialog } from '../src/components/RenameDialog';
@@ -56,6 +58,16 @@ function EntryView({ entry }: { entry: TranscriptEntry }) {
   const t = useT();
   const setSelectedTool = useStore((s) => s.setSelectedTool);
   const router = useRouter();
+
+  if (entry.role === 'system' && entry.runtime) {
+    return (
+      <View style={styles.assistantWrap}>
+        <View style={[styles.assistantBubble, { backgroundColor: colors.bubbleAssistant }]}>
+          <MarkdownView text={entry.text} compact />
+        </View>
+      </View>
+    );
+  }
 
   if (entry.role === 'system') {
     const color = entry.kind === 'error' ? colors.danger : entry.kind === 'warn' ? colors.warn : colors.textMuted;
@@ -144,9 +156,24 @@ export default function ChatScreen() {
   const renameCurrentSession = useStore((s) => s.renameCurrentSession);
   const refreshTodos = useStore((s) => s.refreshTodos);
   const setModel = useStore((s) => s.setModel);
+  const setEffort = useStore((s) => s.setEffort);
+  const runtimeCommand = useStore((s) => s.runtimeCommand);
+  const reloadServer = useStore((s) => s.reloadServer);
+  const rewindTo = useStore((s) => s.rewindTo);
+  const rewindUndo = useStore((s) => s.rewindUndo);
+  const transferSession = useStore((s) => s.transferSession);
+  const setSessionSaved = useStore((s) => s.setSessionSaved);
+  const runSubagent = useStore((s) => s.runSubagent);
+  const setSubagentModel = useStore((s) => s.setSubagentModel);
+  const runShell = useStore((s) => s.runShell);
+  const switchSession = useStore((s) => s.switchSession);
+  const lang = useStore((s) => s.lang);
 
   const listRef = useRef<FlashListRef<TranscriptEntry>>(null);
   const [renaming, setRenaming] = useState(false);
+  const [showCommands, setShowCommands] = useState(false);
+  const [options, setOptions] = useState<{ title: string; options: DialogOption[]; onSelect: (v: string) => void } | null>(null);
+  const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; multiline?: boolean; optional?: boolean; onSubmit: (v: string) => void } | null>(null);
   const [showTodos, setShowTodos] = useState(false);
   const [skill, setSkill] = useState<string | null>(null);
 
@@ -165,15 +192,149 @@ export default function ChatScreen() {
     if (lastTextLen > 0) listRef.current?.scrollToEnd({ animated: false });
   }, [lastTextLen]);
 
-  const onSlash = (action: SlashAction) => {
-    if (action === 'compact') compact();
-    else if (action === 'memory') extractMemory();
-    else if (action === 'clone') cloneSession();
-    else if (action === 'clear') {
-      Alert.alert(t('clearConversation'), t('clearConfirm'), [
-        { text: t('cancel'), style: 'cancel' },
-        { text: t('confirm'), style: 'destructive', onPress: () => clearConversation() },
-      ]);
+  const confirmAlert = (title: string, message: string, onOk: () => void) => {
+    Alert.alert(title, message, [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('confirm'), style: 'destructive', onPress: onOk },
+    ]);
+  };
+
+  const handleSlashCommand = (id: string) => {
+    const def = slashById(id);
+    if (!def || def.kind === 'unavailable') return;
+    const L = def.label[lang];
+    switch (id) {
+      case 'help': setShowCommands(true); return;
+      case 'compact': compact(); return;
+      case 'clear': confirmAlert(t('clearConversation'), t('clearConfirm'), () => clearConversation()); return;
+      case 'cancel': stopTurn(); return;
+      case 'new': switchSession(null); return;
+      case 'fork': cloneSession(); return;
+      case 'transfer': confirmAlert(L, lang === 'pt' ? 'Compacta o contexto e move para uma sessão nova de handoff?' : 'Compact context into a fresh handoff session?', () => transferSession()); return;
+      case 'rewind': {
+        const opts: DialogOption[] = [];
+        let idx = 0;
+        for (const e of chat.entries) {
+          if (e.role === 'user') { idx++; opts.push({ label: `#${idx} · ${e.text.slice(0, 48) || '…'}` , value: String(idx) }); }
+          else if (e.role === 'assistant') { idx++; const prev = e.text.replace(/\s+/g, ' ').slice(0, 48) || e.tools.map((tl) => tl.name).join(', '); opts.push({ label: `#${idx} · ${prev || '…'}` , value: String(idx) }); }
+        }
+        if (!opts.length) return;
+        setOptions({
+          title: `${L} · ${lang === 'pt' ? 'voltar até' : 'rewind to'}`,
+          options: opts,
+          onSelect: (v) => confirmAlert(L, lang === 'pt' ? `Voltar a conversa até a mensagem ${v}? Use /rewind-undo para desfazer.` : `Rewind conversation to message ${v}? Use /rewind-undo to undo.`, () => rewindTo(Number(v))),
+        });
+        return;
+      }
+      case 'rewind-undo': rewindUndo(); return;
+      case 'reload': confirmAlert(L, lang === 'pt' ? 'Solicitar reload/upgrade do servidor (preserva estado)?' : 'Request a state-preserving server reload/upgrade?', () => runtimeCommand('server_reload', [])); return;
+      case 'restart': confirmAlert(L, lang === 'pt' ? 'Reiniciar o servidor verificando binário mais novo?' : 'Restart the server checking for a newer binary?', () => reloadServer(false)); return;
+      case 'save': setSessionSaved(true); return;
+      case 'unsave': setSessionSaved(false); return;
+      case 'todos': refreshTodos(); setShowTodos(true); return;
+      case 'rename': setRenaming(true); return;
+      case 'effort':
+        setOptions({ title: t('reasoningEffort'), options: ['none', 'low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ label: v, value: v })), onSelect: (v) => setEffort(v) });
+        return;
+      case 'transport':
+        setOptions({ title: L, options: [['status', lang === 'pt' ? 'Status' : 'Status'], ['auto', 'auto'], ['https', 'https'], ['websocket', 'websocket']].map(([v, label]) => ({ label, value: v })), onSelect: (v) => runtimeCommand('transport', v === 'status' ? [] : [v]) });
+        return;
+      case 'memory':
+        setOptions({ title: L, options: [[ 'status', lang === 'pt' ? 'Status' : 'Status'], ['on', lang === 'pt' ? 'Ligar' : 'On'], ['off', lang === 'pt' ? 'Desligar' : 'Off'], ['extract', lang === 'pt' ? 'Extrair memória agora' : 'Extract memory now']].map(([v, label]) => ({ label, value: v })), onSelect: (v) => runtimeCommand('memory', v === 'status' ? [] : [v]) });
+        return;
+      case 'swarm':
+        setOptions({ title: L, options: [['status', lang === 'pt' ? 'Status' : 'Status'], ['on', lang === 'pt' ? 'Ligar' : 'On'], ['off', lang === 'pt' ? 'Desligar' : 'Off'], ['toggle', lang === 'pt' ? 'Alternar' : 'Toggle']].map(([v, label]) => ({ label, value: v })), onSelect: (v) => runtimeCommand('swarm', v === 'status' ? [] : [v]) });
+        return;
+      case 'autoreview':
+      case 'autojudge': {
+        const cmd = id === 'autoreview' ? 'autoreview' : 'autojudge';
+        setOptions({ title: L, options: [['status', lang === 'pt' ? 'Status' : 'Status'], ['on', lang === 'pt' ? 'Ligar' : 'On'], ['off', lang === 'pt' ? 'Desligar' : 'Off'], ['toggle', lang === 'pt' ? 'Alternar' : 'Toggle']].map(([v, label]) => ({ label, value: v })), onSelect: (v) => runtimeCommand(cmd, v === 'status' ? [] : [v]) });
+        return;
+      }
+      case 'premium':
+        setOptions({ title: L, options: [['status', lang === 'pt' ? 'Status' : 'Status'], ['normal', lang === 'pt' ? 'Normal' : 'Normal'], ['one', lang === 'pt' ? 'Um por sessão' : 'One per session'], ['zero', lang === 'pt' ? 'Zero' : 'Zero']].map(([v, label]) => ({ label, value: v })), onSelect: (v) => runtimeCommand('premium', v === 'status' ? [] : [v]) });
+        return;
+      case 'remote':
+        setOptions({
+          title: L,
+          options: [
+            { label: lang === 'pt' ? 'Status' : 'Status', value: 'status' },
+            { label: lang === 'pt' ? 'Gerar código de pareamento' : 'Generate pairing code', value: 'pair' },
+            { label: lang === 'pt' ? 'Ativar gateway (salva; exige restart coordenado)' : 'Enable gateway (saved; needs coordinated restart)', value: 'on' },
+            { label: lang === 'pt' ? 'Desativar gateway (salva; exige restart coordenado)' : 'Disable gateway (saved; needs coordinated restart)', value: 'off' },
+            { label: lang === 'pt' ? 'Revogar dispositivo…' : 'Revoke device…', value: 'revoke' },
+            { label: lang === 'pt' ? 'Ajuda' : 'Help', value: 'help' },
+          ],
+          onSelect: (v) => {
+            if (v === 'revoke') {
+              setPrompt({ title: lang === 'pt' ? 'Revocar dispositivo' : 'Revoke device', placeholder: lang === 'pt' ? 'id ou nome do dispositivo' : 'device id or name', onSubmit: (target) => { if (target) runtimeCommand('remote', ['revoke', target]); } });
+            } else if (v === 'on' || v === 'off') {
+              confirmAlert(L, lang === 'pt' ? 'Salvar a configuração do gateway no computador? Exige restart coordenado do servidor.' : 'Save gateway setting on the computer? Requires a coordinated server restart.', () => runtimeCommand('remote', [v]));
+            } else runtimeCommand('remote', [v]);
+          },
+        });
+        return;
+      case 'overnight':
+        setOptions({
+          title: L,
+          options: [
+            { label: lang === 'pt' ? 'Status' : 'Status', value: 'status' },
+            { label: 'Log', value: 'log' },
+            { label: lang === 'pt' ? 'Revisão' : 'Review', value: 'review' },
+            { label: lang === 'pt' ? 'Cancelar' : 'Cancel', value: 'cancel' },
+            { label: lang === 'pt' ? 'Iniciar…' : 'Start…', value: 'start' },
+            { label: lang === 'pt' ? 'Ajuda' : 'Help', value: 'help' },
+          ],
+          onSelect: (v) => {
+            if (v === 'start') {
+              setPrompt({
+                title: lang === 'pt' ? 'Overnight — duração' : 'Overnight — duration', placeholder: '8h',
+                onSubmit: (dur) => {
+                  if (!dur) return;
+                  setPrompt({ title: lang === 'pt' ? 'Overnight — missão' : 'Overnight — mission', placeholder: lang === 'pt' ? 'Descreva a missão…' : 'Describe the mission…', multiline: true, onSubmit: (mission) => { if (mission) runtimeCommand('overnight', [dur, ...mission.split(/\s+/).filter(Boolean)]); } });
+                },
+              });
+            } else runtimeCommand('overnight', [v]);
+          },
+        });
+        return;
+      case 'logout':
+        setPrompt({
+          title: L, placeholder: lang === 'pt' ? 'provedor (ex.: openai, anthropic, nvidia)' : 'provider (e.g. openai, anthropic, nvidia)',
+          onSubmit: (provider) => {
+            if (!provider) return;
+            confirmAlert(L, lang === 'pt' ? `Remover as credenciais de "${provider}" salvas pelo jcode neste computador?` : `Remove "${provider}" credentials saved by jcode on this computer?`, () => runtimeCommand('logout', [provider, 'confirm']));
+          },
+        });
+        return;
+      case 'subagent-model':
+        setOptions({
+          title: L,
+          options: [{ label: lang === 'pt' ? 'Herdar modelo da sessão' : 'Inherit session model', value: '__inherit__' }, ...chat.models.map((m) => ({ label: m, value: m }))],
+          onSelect: (v) => setSubagentModel(v === '__inherit__' ? null : v),
+        });
+        return;
+      case 'subagent':
+        setPrompt({ title: L, placeholder: lang === 'pt' ? 'Tarefa do subagente…' : 'Subagent task…', multiline: true, onSubmit: (v) => { if (v) runSubagent(v); } });
+        return;
+      case 'review':
+      case 'judge':
+        setPrompt({ title: L, placeholder: lang === 'pt' ? 'Foco opcional…' : 'Optional focus…', optional: true, onSubmit: (v) => runtimeCommand(id, v ? v.split(/\s+/).filter(Boolean) : []) });
+        return;
+      case 'shell':
+        setPrompt({ title: L, placeholder: lang === 'pt' ? 'comando (ex.: git status)' : 'command (e.g. git status)', onSubmit: (v) => { if (v) runShell(v); } });
+        return;
+      case 'git': runShell('git status --short --branch'); return;
+      case 'home':
+      case 'quit': router.replace('/(tabs)'); return;
+      default:
+        break;
+    }
+    if (def.kind === 'runtime' && def.runtimeCommand) { runtimeCommand(def.runtimeCommand, []); return; }
+    if (def.kind === 'navigate' && def.route) { router.push(def.route as never); return; }
+    if (def.kind === 'prompt' && def.template) {
+      sendUserText(def.template, []);
+      if (id === 'plan') { setShowTodos(true); setTimeout(() => refreshTodos(), 3000); }
     }
   };
 
@@ -184,7 +345,7 @@ export default function ChatScreen() {
       { text: t('models'), action: () => router.push('/models') },
       { text: t('cloneSession'), action: () => cloneSession() },
       { text: t('extractMemory'), action: () => extractMemory() },
-      { text: t('clearConversation'), action: () => onSlash('clear'), style: 'destructive' },
+      { text: t('clearConversation'), action: () => handleSlashCommand('clear'), style: 'destructive' },
       { text: t('cancel'), action: () => undefined },
     ];
     Alert.alert(title, chat.model ?? undefined, items.map((i) => ({ text: i.text, style: i.style, onPress: i.action })));
@@ -271,9 +432,58 @@ export default function ChatScreen() {
           processing={chat.processing} skills={chat.skills}
           agentName={chat.agents.find((a) => a.session_id === chat.sessionId)?.friendly_name || friendlySessionName(chat.sessionId) || 'jcode'}
           onSend={(text, attachments, activeSkill) => sendUserText(text, attachments, activeSkill)}
-          onStop={stopTurn} onSlash={onSlash}
+          onStop={stopTurn} onSlashCommand={handleSlashCommand}
         />
       </View>
+
+      <PromptDialog
+        visible={!!prompt}
+        title={prompt?.title ?? ''}
+        placeholder={prompt?.placeholder}
+        multiline={prompt?.multiline}
+        optional={prompt?.optional}
+        onClose={() => setPrompt(null)}
+        onSubmit={(v) => { const cb = prompt?.onSubmit; setPrompt(null); cb?.(v); }}
+      />
+      <OptionsDialog
+        visible={!!options}
+        title={options?.title ?? ''}
+        options={options?.options ?? []}
+        onClose={() => setOptions(null)}
+        onSelect={(v) => { const cb = options?.onSelect; setOptions(null); cb?.(v); }}
+      />
+      <Modal visible={showCommands} transparent animationType="fade" onRequestClose={() => setShowCommands(false)}>
+        <View style={[styles.sheetBackdrop, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
+            <View style={styles.sheetHead}>
+              <Text style={[typography.heading, { color: colors.text }]}>{t('help')}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('close')} hitSlop={10} onPress={() => setShowCommands(false)}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </Pressable>
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {SLASH_COMMANDS.map((d) => {
+                const unavailable = d.kind === 'unavailable';
+                return (
+                  <Pressable
+                    key={d.id} accessibilityRole="button" accessibilityLabel={d.label[lang]}
+                    accessibilityState={{ disabled: unavailable }}
+                    disabled={unavailable}
+                    onPress={() => { setShowCommands(false); handleSlashCommand(d.id); }}
+                    style={[styles.cmdRow, { opacity: unavailable ? 0.45 : 1 }]}
+                  >
+                    <Text style={[styles.cmdName, { color: colors.text }]}>/{d.name}</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontWeight: '600' }}>{d.label[lang]}</Text>
+                      <Text numberOfLines={2} style={{ color: colors.textMuted, fontSize: 12.5 }}>{d.desc[lang]}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       <RenameDialog visible={renaming} initial={chat.sessionTitle ?? ''} onClose={() => setRenaming(false)}
         onSave={(v) => { renameCurrentSession(v); setRenaming(false); }} />
@@ -309,4 +519,9 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4 },
   cursorRow: { paddingTop: 1 },
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  sheet: { maxHeight: '86%', borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
+  cmdRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 52, paddingVertical: 6, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  cmdName: { fontFamily: 'monospace', fontWeight: '700', fontSize: 13.5, minWidth: 132 },
 });
