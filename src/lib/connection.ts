@@ -11,15 +11,25 @@ export type EventHandler = (ev: ServerEvent, meta: { reqType?: string; metaOnly?
 export type PhaseHandler = (phase: Phase, detail: string) => void;
 
 async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 6000): Promise<{ ok: boolean; status: number; body: T | null; text: string }> {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  // Timeout por corrida de Promise — NAO usar AbortController aqui: o fetch
+  // do React Native (bridgeless) pode abortar na hora com signal presente,
+  // o que derrubava ate chamadas validas no aparelho (sintoma: todo fetch
+  // "unreachable" mesmo com o servidor respondendo a curl/navegador).
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const e = new Error('timeout');
+      e.name = 'AbortError';
+      reject(e);
+    }, timeoutMs);
+  });
   try {
-    const r = await fetch(url, { ...init, signal: ctl.signal, cache: 'no-store' as RequestCache });
+    const r = await Promise.race([fetch(url, init), timeout]);
     const text = await r.text();
     let body: T | null = null;
     try { body = JSON.parse(text) as T; } catch { body = null; }
     return { ok: r.ok, status: r.status, body, text };
-  } finally { clearTimeout(t); }
+  } finally { if (timer) clearTimeout(timer); }
 }
 
 export async function checkHealth(base: string): Promise<{ ok: boolean; health?: HealthResponse; error?: string }> {
