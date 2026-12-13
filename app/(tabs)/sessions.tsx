@@ -34,8 +34,8 @@ export default function SessionsScreen() {
   const joinDir = (b: string, n: string) => (b.endsWith('/') ? `${b}${n}` : `${b}/${n}`);
   const parentDir = (p: string) => p.replace(/\/[^/]+$/, '') || '/';
   const pickedName = dirListing?.path.split('/').filter(Boolean).pop() ?? '';
-  const checkedEntry = dirListing?.entries.find((e) => isPickedRow(e.name));
   const isPickedRow = (name: string) => !!dirListing && joinDir(dirListing.path, name) === dir.trim();
+  const checkedEntry = dirListing?.entries.find((e) => isPickedRow(e.name));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
