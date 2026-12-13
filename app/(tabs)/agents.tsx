@@ -41,6 +41,7 @@ export default function AgentsScreen() {
   const [label, setLabel] = useState('');
   const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; onSubmit: (v: string) => void } | null>(null);
   const [topMenu, setTopMenu] = useState(false);
+  const [menuAgent, setMenuAgent] = useState<{ id: string; name: string } | null>(null);
 
 
   return (
@@ -129,15 +130,7 @@ export default function AgentsScreen() {
                 <GhostButton title={isCurrent ? t('open') : t('resume')} icon="arrow-forward-outline" onPress={() => { if (!isCurrent) switchSession(a.session_id); router.push('/chat'); }} style={{ flex: 1, minHeight: 48 }} />
               </View>
               <View style={styles.actions}>
-                <GhostButton title={lang === 'pt' ? 'Status' : 'Status'} icon="pulse-outline" onPress={() => agentStatus(a.session_id)} style={{ flex: 1, minHeight: 48 }} />
-                <GhostButton title={lang === 'pt' ? 'Resumo' : 'Summary'} icon="list-outline" onPress={() => agentSummary(a.session_id)} style={{ flex: 1, minHeight: 48 }} />
-              </View>
-              <View style={styles.actions}>
-                <GhostButton title={lang === 'pt' ? 'Papel' : 'Role'} icon="person-outline" onPress={() => setPrompt({
-                  title: lang === 'pt' ? `Papel de ${name}` : `${name}'s role`,
-                  placeholder: 'worker / reviewer / verifier…',
-                  onSubmit: (v) => { if (v.trim()) assignAgentRole(a.session_id, v.trim()); },
-                })} style={{ flex: 1, minHeight: 48 }} />
+                <GhostButton title={lang === 'pt' ? 'Mais ações' : 'More actions'} icon="ellipsis-horizontal" onPress={() => setMenuAgent({ id: a.session_id, name })} style={{ flex: 1, minHeight: 48 }} />
                 <Pressable
                   accessibilityRole="button" accessibilityLabel={lang === 'pt' ? 'Parar agente' : 'Stop agent'}
                   onPress={() => {
@@ -209,6 +202,28 @@ export default function AgentsScreen() {
           if (v === 'channels') listChannels();
           else if (v === 'context') readContext();
           else setPrompt({ title: lang === 'pt' ? 'Label do swarm' : 'Swarm label', placeholder: chat.swarms[0]?.label ?? 'mobile-sprint', onSubmit: (label) => setSwarmLabel(label.trim()) });
+        }}
+      />
+      <OptionsDialog
+        visible={!!menuAgent}
+        title={menuAgent?.name ?? ''}
+        options={[
+          { label: lang === 'pt' ? 'Status' : 'Status', value: 'status' },
+          { label: lang === 'pt' ? 'Resumo' : 'Summary', value: 'summary' },
+          { label: lang === 'pt' ? 'Papel' : 'Role', value: 'role' },
+        ]}
+        onClose={() => setMenuAgent(null)}
+        onSelect={(v) => {
+          const target = menuAgent;
+          setMenuAgent(null);
+          if (!target) return;
+          if (v === 'status') agentStatus(target.id);
+          else if (v === 'summary') agentSummary(target.id);
+          else setPrompt({
+            title: lang === 'pt' ? `Papel de ${target.name}` : `${target.name}'s role`,
+            placeholder: 'worker / reviewer / verifier…',
+            onSubmit: (val) => { if (val.trim()) assignAgentRole(target.id, val.trim()); },
+          });
         }}
       />
       <PromptDialog

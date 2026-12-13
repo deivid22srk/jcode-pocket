@@ -33,6 +33,8 @@ export default function SessionsScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const joinDir = (b: string, n: string) => (b.endsWith('/') ? `${b}${n}` : `${b}/${n}`);
   const parentDir = (p: string) => p.replace(/\/[^/]+$/, '') || '/';
+  const pickedName = dirListing?.path.split('/').filter(Boolean).pop() ?? '';
+  const isPickedRow = (name: string) => !!dirListing && joinDir(dirListing.path, name) === dir.trim();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -61,7 +63,7 @@ export default function SessionsScreen() {
           <Ionicons name="search-outline" size={19} color={colors.textFaint} />
           <TextInput
             value={query} onChangeText={setQuery} placeholder={t('searchSessions')}
-            placeholderTextColor={colors.textMuted} accessibilityLabel={t('searchSessions')} editable={chat.allSessions.length > 0 || !!chat.sessionId}
+            placeholderTextColor={colors.textMuted} accessibilityLabel={t('searchSessions')} editable={chat.allSessions.length > 0}
             style={[styles.searchInput, { color: colors.text }]}
           />
         </View>
@@ -127,16 +129,17 @@ export default function SessionsScreen() {
                 </Pressable>
               ) : null}
               {dirListing?.entries.map((e) => (
-                <Pressable key={e.name} accessibilityRole="button" accessibilityLabel={e.name} onPress={() => browseDir(joinDir(dirListing.path, e.name))} style={styles.pickRow}>
+                <Pressable key={e.name} accessibilityRole="button" accessibilityLabel={e.name} onPress={() => browseDir(joinDir(dirListing.path, e.name))} style={[styles.pickRow, isPickedRow(e.name) ? { backgroundColor: colors.surface2 } : null]}>
                   <Ionicons name="folder-outline" size={19} color={colors.text} />
-                  <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15 }}>{e.name}</Text>
+                  <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15, flex: 1 }}>{e.name}</Text>
+                  {isPickedRow(e.name) ? <Ionicons name="checkmark" size={20} color={colors.text} /> : null}
                 </Pressable>
               ))}
               {dirListing && !dirListing.error && dirListing.entries.length === 0 ? (
                 <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('noSubfolders')}</Text>
               ) : null}
             </ScrollView>
-            <PrimaryButton title={t('useThisFolder')} icon="checkmark" disabled={!dirListing || !!dirListing.error} onPress={() => { if (dirListing) setDir(dirListing.path); setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 52 }} />
+            <PrimaryButton title={pickedName ? `${t('useThisFolder')} ${pickedName}` : t('useThisFolder')} icon="checkmark" disabled={!dirListing || !!dirListing.error} onPress={() => { if (dirListing) setDir(dirListing.path); setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 56 }} />
             <GhostButton title={t('close')} icon="close-outline" onPress={() => { setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 48 }} />
           </View>
         </View>

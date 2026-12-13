@@ -20,12 +20,14 @@ interface Props {
   onShellCommand?: (command: string) => void;
   modelName?: string | null;
   onModelPress?: () => void;
+  onSlashOpenChange?: (open: boolean) => void;
+  externalRedirectHint?: boolean;
 }
 
 // Composer flutuante estilo Grok Bot/Cue: botão "+" em círculo separado à
 // esquerda, campo pill branco com sombra e botão circular à direita
 // (preto com seta quando há texto; quadrado quando está trabalhando).
-export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand, modelName, onModelPress }: Props) {
+export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand, modelName, onModelPress, onSlashOpenChange, externalRedirectHint }: Props) {
   const { colors } = useTheme();
   const t = useT();
   const [text, setText] = useState('');
@@ -35,6 +37,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
 
   const lang = useStore((st) => st.lang);
   const slashQuery = text.startsWith('/') ? text.slice(1) : null;
+  React.useEffect(() => { onSlashOpenChange?.(slashQuery != null); }, [slashQuery]);
   const slashItems = useMemo(
     () => (slashQuery == null ? [] : searchSlashCommands(slashQuery, lang).slice(0, 7)),
     [slashQuery, lang],
@@ -138,7 +141,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
         </View>
       ) : null}
 
-      {processing ? (
+      {processing && !externalRedirectHint ? (
         <View style={[styles.redirectHint, { backgroundColor: colors.surface2 }]}>
           <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
           <Text style={{ color: colors.textMuted, fontSize: 12.5, flex: 1 }}>{t('redirectHint')}</Text>

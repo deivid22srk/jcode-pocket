@@ -63,7 +63,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   const { colors } = useTheme();
-  return <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.textMuted, marginTop: spacing.xxl, marginBottom: spacing.md }}>{children}</Text>;
+  return <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '700', color: colors.textMuted, marginTop: spacing.xl, marginBottom: spacing.md }}>{children}</Text>;
 }
 
 export function EmptyState({ icon, title, hint, action }: { icon: keyof typeof Ionicons.glyphMap; title: string; hint?: string; action?: React.ReactNode }) {

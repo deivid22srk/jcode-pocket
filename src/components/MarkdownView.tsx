@@ -34,7 +34,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   return (
     <View style={[styles.codeBox, { backgroundColor: colors.codeBg, borderColor: colors.border }]}>
       <View style={styles.codeHead}>
-        <Text style={[styles.lang, { color: '#C3CCD8' }]}>{lang || 'code'}</Text>
+        <Text style={[styles.lang, { color: '#E6EBF2' }]}>{lang || 'code'}</Text>
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('copy')} style={styles.copyBtn}
           onPress={() => { void Clipboard.setStringAsync(code); setCopied(true); setTimeout(() => setCopied(false), 1400); }}

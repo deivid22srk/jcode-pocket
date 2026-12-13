@@ -35,11 +35,11 @@ function StreamingDots() {
   );
 }
 
-function Reasoning({ entry }: { entry: AssistantEntry }) {
+function Reasoning({ entry, hide }: { entry: AssistantEntry; hide?: boolean }) {
   const { colors } = useTheme();
   const t = useT();
   const [open, setOpen] = useState(false);
-  if (!entry.reasoning) return null;
+  if (!entry.reasoning || hide) return null;
   return (
     <View style={styles.reasoning}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('reasoning')} accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={styles.reasoningHead}>
@@ -78,7 +78,7 @@ function groupParts(parts: EntryPart[]): PartGroup[] {
   return out;
 }
 
-function EntryView({ entry }: { entry: TranscriptEntry }) {
+function EntryView({ entry, hideReasoning }: { entry: TranscriptEntry; hideReasoning?: boolean }) {
   const { colors } = useTheme();
   const t = useT();
 
@@ -129,7 +129,7 @@ function EntryView({ entry }: { entry: TranscriptEntry }) {
   // assistant: texto limpo (sem bolha) + ferramentas agrupadas recolhíveis
   return (
     <View style={styles.assistantWrap}>
-      <Reasoning entry={entry} />
+      <Reasoning entry={entry} hide={hideReasoning} />
       {groupParts(entry.parts).map((g) => (g.kind === 'text'
         ? <MarkdownView key={g.key} text={g.text} compact={false} />
         : <ToolGroup key={g.key} tools={g.tools} />))}
@@ -184,6 +184,7 @@ export default function ChatScreen() {
   const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; multiline?: boolean; optional?: boolean; onSubmit: (v: string) => void } | null>(null);
   const [showTodos, setShowTodos] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [slashOpen, setSlashOpen] = useState(false);
   const [searchQ, setSearchQ] = useState('');
   const [skill, setSkill] = useState<string | null>(null);
 
@@ -440,7 +441,7 @@ export default function ChatScreen() {
         </View>
       ) : null}
 
-      {empty && (chat.phase === 'connecting' || chat.phase === 'reconnecting') && !demo ? (
+      {empty && (chat.phase === 'connecting' || chat.phase === 'reconnecting' || chat.phase === 'failed') && !demo ? (
         <View style={styles.emptyWrap} accessibilityLabel={t('connecting')}>
           {[0.82, 0.64, 0.74].map((w, i) => (
             <View key={i} style={[styles.skeletonBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
@@ -462,8 +463,14 @@ export default function ChatScreen() {
               <Text style={[typography.caption, { color: colors.textFaint }]}>{t('today')}</Text>
             </View>
           }
-          renderItem={({ item }) => <EntryViewMemo entry={item} />}
+          renderItem={({ item }) => <EntryViewMemo entry={item} hideReasoning={slashOpen} />}
           contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
+          ListFooterComponent={chat.processing ? (
+            <View style={[styles.workHint, { backgroundColor: colors.surface2 }]}>
+              <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
+              <Text style={{ color: colors.textMuted, fontSize: 12.5, flex: 1 }}>{t('redirectHint')}</Text>
+            </View>
+          ) : null}
           scrollEventThrottle={16}
           onScroll={(ev) => {
             const n = ev.nativeEvent;
@@ -488,7 +495,7 @@ export default function ChatScreen() {
 
       <View style={[styles.composerWrap, { borderTopColor: colors.border }]}>
         <Composer
-          processing={chat.processing} skills={chat.skills}
+          processing={chat.processing} skills={chat.skills} onSlashOpenChange={setSlashOpen} externalRedirectHint
           agentName={chat.agents.find((a) => a.session_id === chat.sessionId)?.friendly_name || friendlySessionName(chat.sessionId) || 'jcode'}
           onSend={(text, attachments, activeSkill) => sendUserText(text, attachments, activeSkill)}
           onStop={stopTurn} onShellCommand={(cmd) => runShell(cmd)} onSlashCommand={handleSlashCommand}
@@ -544,8 +551,9 @@ export default function ChatScreen() {
                   onPress={() => { setShowCommands(false); handleSlashCommand(d.id); }}
                 />
               ))}
-            </ScrollView>                <FadeBottom color={colors.bgElevated} />
+            </ScrollView>
               </View>
+              <FadeBottom color={colors.bgElevated} height={36} />
           </View>
         </View>
       </Modal>
@@ -567,6 +575,7 @@ const styles = StyleSheet.create({
   todos: { margin: spacing.lg, marginBottom: 0, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
   todosHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skeletonBar: { height: 18, borderRadius: 9, alignSelf: 'flex-start' },
+  workHint: { flexDirection: 'row', gap: 7, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 10, marginTop: spacing.md, borderRadius: radius.pill },
   statusTxt: { fontSize: 12.5, fontWeight: '600' },
   composerWrap: { paddingTop: spacing.sm, paddingBottom: spacing.md },
   systemRow: { alignItems: 'center' },

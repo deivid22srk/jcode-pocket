@@ -166,7 +166,11 @@ export default function ProvidersScreen() {
         <Banner icon="key-outline" tone="info" text={t('providerKeyHint')} />
 
         <SectionTitle>{t('previewToml')}</SectionTitle>
-        <Text style={[styles.preview, { backgroundColor: colors.codeBg, color: '#DCE4EC' }]}>{providerTomlPreview(form)}</Text>
+        <View style={[styles.previewBox, { backgroundColor: colors.codeBg }]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <Text style={[styles.preview, { color: '#DCE4EC' }]}>{providerTomlPreview(form)}</Text>
+          </ScrollView>
+        </View>
 
         <SectionTitle>{t('currentProviders')}</SectionTitle>
         {configuredGroups.length ? configuredGroups.map((g) => {
@@ -178,11 +182,9 @@ export default function ProvidersScreen() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15.5 }]}>{g.provider}</Text>
-                <Text numberOfLines={1} style={[styles.monoMuted, { color: colors.textFaint }]}>{g.apiMethod || g.models.join(', ')}</Text>
+                <Text numberOfLines={1} style={[styles.monoMuted, { color: colors.textFaint }]}>{[g.apiMethod, `${g.models.length} ${g.models.length === 1 ? (lang === 'pt' ? 'modelo' : 'model') : (lang === 'pt' ? 'modelos' : 'models')}`].filter(Boolean).join(' · ')}</Text>
               </View>
-              {inUse ? <Chip label={t('inUse')} selected colors={colors} /> : (
-                <Text style={[typography.caption, { color: colors.textFaint }]}>{g.models.length} {g.models.length === 1 ? 'modelo' : 'modelos'}</Text>
-              )}
+              {inUse ? <Chip label={t('inUse')} selected colors={colors} /> : null}
             </View>
           );
         }) : (
@@ -209,7 +211,8 @@ const styles = StyleSheet.create({
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   toggles: { borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, marginTop: spacing.md },
-  preview: { fontFamily: monoFont, fontSize: 12.5, lineHeight: 18, borderRadius: radius.lg, padding: spacing.lg, overflow: 'hidden' },
+  previewBox: { borderRadius: radius.lg, overflow: 'hidden' },
+  preview: { fontFamily: monoFont, fontSize: 12.5, lineHeight: 18, padding: spacing.lg, flexShrink: 0 },
   successCard: { flexDirection: 'row', gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg },
   successActions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },

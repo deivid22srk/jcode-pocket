@@ -162,7 +162,7 @@ export default function HomeScreen() {
               <BotBlob name={title} size={50} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15.5 }]}>{title}</Text>
-                <Text numberOfLines={1} style={[typography.bodySmall, { color: colors.textMuted, fontSize: 13.5 }]}>{previewFor(sid)}</Text>
+                <Text numberOfLines={2} style={[typography.bodySmall, { color: colors.textMuted, fontSize: 13.5, lineHeight: 18 }]}>{previewFor(sid)}</Text>
               </View>
               {isCurrent ? (
                 <View style={[styles.currentPill, { backgroundColor: colors.text }]}>
