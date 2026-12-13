@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Banner, Chip, EmptyState, LabeledField, PrimaryButton, SectionTitle } from '../../src/components/ui';
+import { Banner, Chip, EmptyState, GhostButton, LabeledField, PrimaryButton, SectionTitle } from '../../src/components/ui';
 import { RenameDialog } from '../../src/components/RenameDialog';
 import { useTheme } from '../../src/theme/useTheme';
 import { radius, spacing, typography } from '../../src/theme/tokens';
@@ -23,10 +23,16 @@ export default function SessionsScreen() {
   const switchSession = useStore((s) => s.switchSession);
   const renameCurrentSession = useStore((s) => s.renameCurrentSession);
   const connectActive = useStore((s) => s.connectActive);
+  const browseDir = useStore((s) => s.browseDir);
+  const clearDirListing = useStore((s) => s.clearDirListing);
+  const dirListing = useStore((s) => s.dirListing);
 
   const [query, setQuery] = useState('');
   const [dir, setDir] = useState(chat.workingDir ?? '');
   const [renaming, setRenaming] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const joinDir = (b: string, n: string) => (b.endsWith('/') ? `${b}${n}` : `${b}/${n}`);
+  const parentDir = (p: string) => p.replace(/\/[^/]+$/, '') || '/';
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,7 +61,7 @@ export default function SessionsScreen() {
           <Ionicons name="search-outline" size={19} color={colors.textFaint} />
           <TextInput
             value={query} onChangeText={setQuery} placeholder={t('searchSessions')}
-            placeholderTextColor={colors.textFaint} accessibilityLabel={t('searchSessions')}
+            placeholderTextColor={colors.textMuted} accessibilityLabel={t('searchSessions')} editable={chat.allSessions.length > 0 || !!chat.sessionId}
             style={[styles.searchInput, { color: colors.text }]}
           />
         </View>
@@ -70,6 +76,7 @@ export default function SessionsScreen() {
             {recentDirs.map((d) => <Chip key={d} label={d.split('/').filter(Boolean).pop() ?? d} icon="folder-outline" selected={dir === d} colors={colors} onPress={() => setDir(d)} />)}
           </View>
         ) : null}
+        <GhostButton title={t('chooseFolder')} icon="folder-open-outline" onPress={() => { browseDir(dir.trim() || chat.workingDir || ''); setPickerOpen(true); }} style={{ minHeight: 48 }} />
         <PrimaryButton title={t('newSessionWithDir')} icon="add" onPress={() => { switchSession(null, dir.trim() || undefined); router.push('/chat'); }} />
 
         <SectionTitle>{t('recentProjects')}</SectionTitle>
@@ -103,6 +110,38 @@ export default function SessionsScreen() {
         <View style={{ height: 112 }} />
       </ScrollView>
 
+      <Modal visible={pickerOpen} transparent animationType="fade" onRequestClose={() => { setPickerOpen(false); clearDirListing(); }}>
+        <View style={styles.backdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('close')} style={StyleSheet.absoluteFill} onPress={() => { setPickerOpen(false); clearDirListing(); }} />
+          <View style={[styles.sheet, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
+            <View style={[styles.grab, { backgroundColor: colors.surface3 }]} />
+            <Text style={[typography.heading, { color: colors.text }]}>{t('chooseFolder')}</Text>
+            {dirListing?.error ? <Banner icon="alert-circle-outline" tone="danger" text={dirListing.error} /> : null}
+            <Text numberOfLines={1} style={[styles.pickPath, { color: colors.textMuted }]}>{dirListing?.path ?? '…'}</Text>
+            <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {!dirListing ? <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('connecting')}</Text> : null}
+              {dirListing && dirListing.path !== '/' ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={t('parentFolder')} onPress={() => browseDir(parentDir(dirListing.path))} style={styles.pickRow}>
+                  <Ionicons name="arrow-up-outline" size={19} color={colors.textMuted} />
+                  <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{t('parentFolder')}</Text>
+                </Pressable>
+              ) : null}
+              {dirListing?.entries.map((e) => (
+                <Pressable key={e.name} accessibilityRole="button" accessibilityLabel={e.name} onPress={() => browseDir(joinDir(dirListing.path, e.name))} style={styles.pickRow}>
+                  <Ionicons name="folder-outline" size={19} color={colors.text} />
+                  <Text numberOfLines={1} style={{ color: colors.text, fontSize: 15 }}>{e.name}</Text>
+                </Pressable>
+              ))}
+              {dirListing && !dirListing.error && dirListing.entries.length === 0 ? (
+                <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('noSubfolders')}</Text>
+              ) : null}
+            </ScrollView>
+            <PrimaryButton title={t('useThisFolder')} icon="checkmark" disabled={!dirListing || !!dirListing.error} onPress={() => { if (dirListing) setDir(dirListing.path); setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 52 }} />
+            <GhostButton title={t('close')} icon="close-outline" onPress={() => { setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 48 }} />
+          </View>
+        </View>
+      </Modal>
+
       <RenameDialog visible={renaming} initial={chat.sessionTitle ?? ''} onClose={() => setRenaming(false)}
         onSave={(v) => { renameCurrentSession(v); setRenaming(false); }} />
     </SafeAreaView>
@@ -119,4 +158,9 @@ const styles = StyleSheet.create({
   rowCardInner: { borderBottomWidth: 0 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minWidth: 0 },
   iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: spacing.md, maxHeight: '86%' },
+  grab: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 4 },
+  pickPath: { fontFamily: 'monospace', fontSize: 12.5 },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.sm, borderRadius: radius.md },
 });

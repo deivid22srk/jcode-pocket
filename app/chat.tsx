@@ -7,6 +7,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Banner, Chip } from '../src/components/ui';
 import { Composer } from '../src/components/Composer';
+import { FadeBottom } from '../src/components/FadeBottom';
 import { OptionsDialog, PromptDialog, type DialogOption } from '../src/components/Dialogs';
 import { SlashRow } from '../src/components/SlashRow';
 import { SLASH_COMMANDS, slashById } from '../src/lib/slash';
@@ -132,7 +133,7 @@ function EntryView({ entry }: { entry: TranscriptEntry }) {
       {groupParts(entry.parts).map((g) => (g.kind === 'text'
         ? <MarkdownView key={g.key} text={g.text} compact={false} />
         : <ToolGroup key={g.key} tools={g.tools} />))}
-      {entry.streaming ? (
+      {entry.streaming && !entry.parts.some((p) => p.kind === 'text' && p.text.trim()) ? (
         <View style={styles.cursorRow}><StreamingDots /></View>
       ) : null}
     </View>
@@ -190,7 +191,7 @@ export default function ChatScreen() {
   // Indicador unico de streaming: os pontos junto a resposta parcial. O
   // cabecalho nao repete a fase (evita 3 indicadores simultaneos).
   const phaseLabel = chat.phase === 'connected' ? '' : chat.phase === 'reconnecting' ? t('reconnecting') : chat.phase === 'connecting' ? t('connecting') : t('offline');
-  const statusText = chat.processing ? '' : demo ? t('demoBanner').split('—')[0].trim() : phaseLabel;
+  const statusText = chat.processing ? '' : demo ? '' : phaseLabel;
 
   useEffect(() => {
     if (nearBottomRef.current) listRef.current?.scrollToEnd({ animated: true });
@@ -453,6 +454,7 @@ export default function ChatScreen() {
           {demo ? <Text style={[typography.caption, { color: colors.textFaint, textAlign: 'center' }]}>{t('demoDataNote')}</Text> : null}
         </View>
       ) : (
+        <View style={{ flex: 1 }}>
         <FlashList
           ref={listRef} style={{ flex: 1 }} data={visibleEntries} keyExtractor={(e) => e.id}
           ListHeaderComponent={
@@ -470,6 +472,8 @@ export default function ChatScreen() {
             setShowScrollDown(dist > 400);
           }}
         />
+          <FadeBottom color={colors.bg} />
+        </View>
       )}
 
       {showScrollDown ? (
@@ -527,7 +531,8 @@ export default function ChatScreen() {
                 style={[styles.sheetSearchInput, { color: colors.text }]}
               />
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.xl }}>
+            <View style={{ position: 'relative' }}>
+                <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.xl }}>
               {SLASH_COMMANDS.filter((d) => {
                 const q = sheetQuery.trim().toLowerCase();
                 if (!q) return true;
@@ -539,7 +544,8 @@ export default function ChatScreen() {
                   onPress={() => { setShowCommands(false); handleSlashCommand(d.id); }}
                 />
               ))}
-            </ScrollView>
+            </ScrollView>                <FadeBottom color={colors.bgElevated} />
+              </View>
           </View>
         </View>
       </Modal>

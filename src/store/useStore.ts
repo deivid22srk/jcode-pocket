@@ -81,6 +81,7 @@ interface StoreState {
   selectedTool: ToolEntry | null;
   selectedFile: (FileChange & { toolName: string }) | null;
   providerResult: { name: string; message: string; at: number } | null;
+  dirListing: { path: string; entries: { name: string; is_dir: boolean }[]; error: string | null } | null;
   savedSessions: Record<string, boolean>;
 
   hydrate: () => Promise<void>;
@@ -100,6 +101,8 @@ interface StoreState {
   setSelectedTool: (t: ToolEntry | null) => void;
   setSelectedFile: (f: (FileChange & { toolName: string }) | null) => void;
   configureProvider: (form: ProviderForm) => void;
+  browseDir: (path: string) => void;
+  clearDirListing: () => void;
   clearProviderResult: () => void;
   stopTurn: () => void;
   cancelQueue: () => void;
@@ -160,6 +163,10 @@ export const useStore = create<StoreState>((set, get) => {
       const e = ev as { name: string; message: string };
       set({ providerResult: { name: e.name, message: e.message, at: Date.now() } });
     }
+    if (ev.type === 'dir_listing') {
+      const e = ev as { path: string; entries?: { name: string; is_dir: boolean }[]; error?: string | null };
+      set({ dirListing: { path: e.path, entries: e.entries ?? [], error: e.error ?? null } });
+    }
     const before = get().chat;
     const after = reduceChat(before, { ...ev } as never);
     set({ chat: after });
@@ -185,7 +192,7 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
-    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, savedSessions: {},
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, dirListing: null, savedSessions: {},
 
     setSelectedTool: (t) => set({ selectedTool: t }),
     setSelectedFile: (f) => set({ selectedFile: f }),
@@ -213,6 +220,32 @@ export const useStore = create<StoreState>((set, get) => {
         ...(form.makeDefault ? { make_default: true } : {}),
       });
     },
+
+    browseDir: (path) => {
+      if (get().demo) {
+        const known: Record<string, string[]> = {
+          '/home/dev': ['projetos', 'documentos', 'Downloads'],
+          '/home/dev/projetos': ['api-server', 'jcode-pocket', 'ml-tools'],
+          '/home/dev/projetos/jcode-pocket': [],
+          '/home/dev/documentos': ['notas'],
+          '/home/dev/Downloads': [],
+        };
+        let resolved = path.trim() || '/home/dev';
+        let names = known[resolved];
+        if (!names) {
+          if (resolved.startsWith('/home/dev')) names = [];
+          else { resolved = '/home/dev'; names = known[resolved]; }
+        }
+        applyServerEvent({
+          type: 'dir_listing', id: 1, path: resolved,
+          entries: names.map((name) => ({ name, is_dir: true })), error: null,
+        } as never);
+        return;
+      }
+      conn?.send({ type: 'list_dir', path });
+    },
+
+    clearDirListing: () => set({ dirListing: null }),
 
     hydrate: async () => {
       const raw = await vaultGet(META_KEY);

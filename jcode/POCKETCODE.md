@@ -76,6 +76,16 @@ livre até 64 caracteres, enviado sem remover não-dígitos em
 Sem `JCODE_PASSWORD`, `jcode pair` (6 dígitos, 5 min) continua funcionando
 exatamente como no upstream.
 
+### 4. `list_dir` — seletor de pastas no servidor
+
+Request `ListDir { id, path }` → evento `DirListing { id, path, entries, error? }`
+com **subpastas** do host (sem arquivos, sem ocultos, ordem alfabética, máx. 200;
+`~` expande para `$HOME`, vazio/relativo resolve contra o cwd do servidor).
+Handler em `crates/jcode-app-core/src/server/dir_listing.rs` (com testes);
+o app usa na tela **Sessões → Escolher pasta** (folha com navegação e
+“Usar esta pasta”), eliminando a digitação do caminho absoluto. Como todo
+request stateful, exige o `Subscribe` da sessão (fluxo normal do app).
+
 ### Fora do upstream por design
 
 - Nenhuma alteração de protocolo além dos dois variants de `provider_configure`.

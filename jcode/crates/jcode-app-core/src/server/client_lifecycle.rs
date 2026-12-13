@@ -2354,6 +2354,28 @@ pub(super) async fn handle_client(
                 }
             }
 
+            Request::ListDir { id, path } => {
+                match super::dir_listing::list_dir(&path) {
+                    Ok((resolved, entries)) => {
+                        let _ = client_event_tx.send(ServerEvent::DirListing {
+                            id,
+                            path: resolved,
+                            entries,
+                            error: None,
+                        });
+                    }
+                    Err(message) => {
+                        let _ = client_event_tx.send(ServerEvent::DirListing {
+                            id,
+                            path,
+                            entries: Vec::new(),
+                            error: Some(message),
+                        });
+                    }
+                }
+                let _ = client_event_tx.send(ServerEvent::Done { id });
+            }
+
             Request::RuntimeCommand { id, command, args } => {
                 let result: anyhow::Result<(serde_json::Value, String)> = async {
                     let loop_busy = super::runtime_ssh_loops::handles(&command)

@@ -501,6 +501,15 @@ pub enum Request {
         make_default: bool,
     },
 
+    /// PocketCode: list subdirectories of `path` on the server host so the
+    /// mobile app can offer a folder picker (empty path = server cwd).
+    #[serde(rename = "list_dir")]
+    ListDir {
+        id: u64,
+        #[serde(default)]
+        path: String,
+    },
+
     /// Set the compaction mode for this session
     #[serde(rename = "set_compaction_mode")]
     SetCompactionMode {
@@ -967,7 +976,7 @@ pub enum Request {
 }
 
 mod events;
-pub use events::{AccountUsageSnapshot, AccountUsageWindow, ServerEvent, TurnIdentity};
+pub use events::{AccountUsageSnapshot, AccountUsageWindow, DirEntry, ServerEvent, TurnIdentity};
 
 impl std::fmt::Debug for Request {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

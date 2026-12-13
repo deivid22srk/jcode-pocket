@@ -73,7 +73,7 @@ export const lightPalette: Palette = {
   border: 'rgba(17,17,20,0.07)',
   borderStrong: 'rgba(17,17,20,0.13)',
   text: '#101012',
-  textMuted: '#5C5C64',
+  textMuted: '#4B4B53',
   textFaint: '#6E6E76',
   accent: '#101012',
   accentSoft: 'rgba(17,17,20,0.07)',

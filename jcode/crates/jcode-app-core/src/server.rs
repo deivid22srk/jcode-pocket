@@ -60,6 +60,7 @@ mod reload_state;
 mod reload_trace;
 mod runtime;
 mod runtime_commands;
+mod dir_listing;
 mod provider_configure;
 mod runtime_special_commands;
 mod runtime_ssh_accounts;

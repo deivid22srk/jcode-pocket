@@ -98,6 +98,13 @@ pub struct TurnIdentity {
     pub turn_id: u64,
 }
 
+/// PocketCode: one subdirectory entry in a `dir_listing` response.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DirEntry {
+    pub name: String,
+    pub is_dir: bool,
+}
+
 /// Server event sent to client
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type")]
@@ -150,6 +157,15 @@ pub enum ServerEvent {
     /// PocketCode: a named provider profile was created/updated via ProviderConfigure.
     #[serde(rename = "provider_configured")]
     ProviderConfigured { id: u64, name: String, message: String },
+    /// PocketCode: subdirectories of `path` for the mobile folder picker.
+    #[serde(rename = "dir_listing")]
+    DirListing {
+        id: u64,
+        path: String,
+        entries: Vec<DirEntry>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        error: Option<String>,
+    },
     #[serde(rename = "tools")]
     Tools {
         id: u64,

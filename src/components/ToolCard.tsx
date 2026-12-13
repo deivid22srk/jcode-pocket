@@ -217,7 +217,7 @@ export function ToolGroup({ tools }: { tools: ToolEntry[] }) {
               <View style={{ gap: 4 }}>
                 <View style={styles.filePreviewHead}>
                   <Ionicons
-                    name={change.status === 'added' || change.status === 'written' ? 'create-outline' : change.status === 'deleted' ? 'trash-outline' : change.status === 'moved' ? 'git-branch-outline' : 'construct-outline'}
+                    name={change.status === 'added' || change.status === 'written' ? 'create-outline' : change.status === 'deleted' ? 'trash-outline' : change.status === 'moved' ? 'git-branch-outline' : 'pencil-outline'}
                     size={16} color={colors.textMuted}
                   />
                   <Text numberOfLines={1} style={[styles.summary, { color: colors.text, flex: 1, minWidth: 0, fontWeight: '700' }]}>{change.path}</Text>

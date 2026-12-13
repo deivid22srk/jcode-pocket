@@ -117,8 +117,8 @@ export default function HomeScreen() {
           <>
             <View style={styles.sectionHead}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('activeAgents')}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('seeAll')} onPress={() => { refreshAgents(); router.push('/agents'); }} hitSlop={8} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }}>
-                <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 13.5 }}>{t('seeAll')}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('seeAll')} onPress={() => { refreshAgents(); router.push('/agents'); }} hitSlop={8} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: colors.surface2, borderRadius: 999 }}>
+                <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>{t('seeAll')}</Text>
               </Pressable>
             </View>
             <View style={styles.pinnedRow}>
@@ -145,8 +145,8 @@ export default function HomeScreen() {
         <View style={styles.sectionHead}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('sessions')}</Text>
           {chat.allSessions.length > 1 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('seeAll')} onPress={() => router.push('/sessions')} hitSlop={8} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 }}>
-              <Text style={{ color: colors.textMuted, fontWeight: '600', fontSize: 13.5 }}>{t('seeAll')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('seeAll')} onPress={() => router.push('/sessions')} hitSlop={8} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, backgroundColor: colors.surface2, borderRadius: 999 }}>
+              <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>{t('seeAll')}</Text>
             </Pressable>
           ) : null}
         </View>

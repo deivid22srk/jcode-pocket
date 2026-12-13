@@ -75,7 +75,7 @@ export default function ModelsScreen() {
         {[EFFORTS.slice(0, 3), EFFORTS.slice(3)].map((row, ri) => (
           <View key={ri} style={styles.chipRow}>
             {row.map((e) => (
-              <Chip key={e} label={e} selected={chat.effort === e} colors={colors} onPress={() => setEffort(e)} style={{ flex: 1, justifyContent: 'center', minWidth: 72 }} />
+              <Chip key={e} label={e} selected={chat.effort === e} colors={colors} onPress={() => setEffort(e)} style={{ justifyContent: 'center', minWidth: 72, paddingHorizontal: 14, minHeight: 48 }} />
             ))}
           </View>
         ))}
@@ -87,7 +87,7 @@ export default function ModelsScreen() {
               <Chip
                 key={String(v)} label={v == null ? '∞' : v >= 1000000 ? '1M' : `${v / 1000}k`}
                 selected={chat.contextCap === v} colors={colors} onPress={() => setContextCap(v)}
-                style={{ flex: 1, justifyContent: 'center', minWidth: 72 }}
+                style={{ justifyContent: 'center', minWidth: 72, paddingHorizontal: 14, minHeight: 48 }}
               />
             ))}
           </View>

@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   inlineCode: { fontFamily: monoFont, fontSize: 13.5, paddingHorizontal: 4, borderRadius: 5, overflow: 'hidden' },
   codeBox: { borderRadius: radius.md, borderWidth: 1, overflow: 'hidden' },
   codeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.sm },
-  lang: { fontFamily: monoFont, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.6 },
+  lang: { fontFamily: monoFont, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6 },
   copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 10 },
   copyTxt: { fontSize: 12.5, fontWeight: '600' },
   codeText: { fontFamily: monoFont, fontSize: 13, lineHeight: 19, padding: spacing.md, paddingTop: spacing.sm, flexShrink: 0, flexWrap: 'nowrap' },
