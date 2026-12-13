@@ -383,7 +383,7 @@ export default function ChatScreen() {
   const offline = !demo && chat.phase !== 'connected';
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('back')} hitSlop={8} onPress={() => router.back()} style={[styles.headCircle, { backgroundColor: colors.surface2 }]}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   headCircle: { width: 48, height: 48, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   headPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 5, minHeight: 50, minWidth: 0 },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.lg },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   dateRow: { alignItems: 'center', paddingVertical: spacing.sm },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   todos: { margin: spacing.lg, marginBottom: 0, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
@@ -584,12 +584,12 @@ const styles = StyleSheet.create({
   composerWrap: { paddingTop: spacing.sm, paddingBottom: spacing.md },
   systemRow: { alignItems: 'center' },
   systemPill: { flexDirection: 'row', gap: 6, alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: 13, minHeight: 34, maxWidth: '92%' },
-  userRow: { alignItems: 'flex-end', gap: 6 },
+  userRow: { alignItems: 'flex-end', gap: 6, marginBottom: spacing.lg },
   userBubble: { maxWidth: '85%', borderRadius: 26, borderBottomRightRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
   userImages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   userImg: { width: 120, height: 120, borderRadius: 14 },
   userMeta: { flexDirection: 'row', gap: 4, alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
-  assistantWrap: { gap: spacing.md },
+  assistantWrap: { gap: spacing.md, marginBottom: spacing.lg },
   assistantBubble: { alignSelf: 'flex-start', maxWidth: '94%', borderRadius: 26, borderBottomLeftRadius: 10, paddingHorizontal: 16, paddingVertical: 13, gap: spacing.md },
   reasoning: { gap: spacing.sm, paddingBottom: 2 },
   reasoningHead: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44 },
