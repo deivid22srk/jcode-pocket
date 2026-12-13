@@ -1,0 +1,349 @@
+// Store global (Zustand): configurações, computadores pareados (metadados —
+// token só no SecureStore), estado do chat (reducer) e a conexão WS.
+
+import { Platform } from 'react-native';
+import { create } from 'zustand';
+import * as Notifications from 'expo-notifications';
+import { checkHealth, GatewayConnection, newDeviceId } from '../lib/connection';
+import { vaultDelete, vaultGet, vaultSet, META_KEY, tokenKey } from '../lib/secure';
+import { gatewayBase, type ServerEvent } from '../lib/protocol';
+import { initialChatState, reduceChat, type ChatState, type ToolEntry } from '../lib/reducer';
+import { demoReplyEvents, seedDemoState } from '../lib/demo';
+import type { Lang } from '../i18n';
+import { translate } from '../i18n';
+
+export type ThemeMode = 'system' | 'dark' | 'light';
+
+export interface Computer {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  secure: boolean; // https/wss (Tailscale Serve) vs http/ws
+  workingDir?: string;
+  serverVersion?: string;
+}
+
+export interface Attachment { uri: string; mediaType: string; base64: string }
+
+interface Meta {
+  onboarded: boolean;
+  themeMode: ThemeMode;
+  lang: Lang;
+  notifications: boolean;
+  computers: Computer[];
+  activeComputerId: string | null;
+  deviceId: string;
+  recentDirs: string[];
+}
+
+const defaultMeta = (): Meta => ({
+  onboarded: false, themeMode: 'system', lang: 'pt', notifications: false,
+  computers: [], activeComputerId: null, deviceId: newDeviceId(), recentDirs: [],
+});
+
+let conn: GatewayConnection | null = null;
+let demoTimers: ReturnType<typeof setTimeout>[] = [];
+let lastNotifyAt = 0;
+
+async function persistMeta(m: Meta): Promise<void> {
+  try { await vaultSet(META_KEY, JSON.stringify(m)); } catch { /* ignore */ }
+}
+
+async function notifyLocal(titleKey: 'models' | 'errorGeneric', body: string, enabled: boolean): Promise<void> {
+  if (!enabled || Platform.OS === 'web') return;
+  const now = Date.now();
+  if (now - lastNotifyAt < 3000) return;
+  lastNotifyAt = now;
+  try {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: 'PocketCode', body, sound: false },
+      trigger: null,
+    });
+  } catch { /* permissões/simulator: silencioso */ }
+  void titleKey;
+}
+
+interface StoreState {
+  hydrated: boolean;
+  onboarded: boolean;
+  themeMode: ThemeMode;
+  lang: Lang;
+  notificationsEnabled: boolean;
+  deviceId: string;
+  computers: Computer[];
+  activeComputerId: string | null;
+  recentDirs: string[];
+  demo: boolean;
+  chat: ChatState;
+  selectedTool: ToolEntry | null;
+
+  hydrate: () => Promise<void>;
+  setOnboarded: (v: boolean) => void;
+  setThemeMode: (m: ThemeMode) => void;
+  setLang: (l: Lang) => void;
+  setNotificationsEnabled: (v: boolean) => void;
+  addComputer: (c: Computer, token: string) => Promise<void>;
+  removeComputer: (id: string) => Promise<void>;
+  switchComputer: (id: string) => Promise<void>;
+  connectActive: () => Promise<void>;
+  disconnect: () => void;
+  enterDemo: () => void;
+  exitDemo: () => void;
+  applyEvent: (ev: ServerEvent) => void;
+  sendUserText: (text: string, attachments?: Attachment[], activeSkill?: string | null) => void;
+  setSelectedTool: (t: ToolEntry | null) => void;
+  stopTurn: () => void;
+  cancelQueue: () => void;
+  setModel: (model: string) => void;
+  setEffort: (effort: string) => void;
+  renameCurrentSession: (title: string | null) => void;
+  switchSession: (sessionId: string | null, workingDir?: string) => void;
+  newSession: (workingDir?: string) => void;
+  refreshAgents: () => void;
+  messageAgent: (toSession: string, text: string) => void;
+  spawnAgent: (prompt: string, label?: string) => void;
+  checkUsage: () => void;
+  refreshTodos: () => void;
+  compact: () => void;
+  clearConversation: () => void;
+  extractMemory: () => void;
+  cloneSession: () => void;
+}
+
+function metaOf(s: StoreState): Meta {
+  return {
+    onboarded: s.onboarded, themeMode: s.themeMode, lang: s.lang, notifications: s.notificationsEnabled,
+    computers: s.computers, activeComputerId: s.activeComputerId, deviceId: s.deviceId, recentDirs: s.recentDirs,
+  };
+}
+
+export const useStore = create<StoreState>((set, get) => {
+  const patchChat = (chat: ChatState) => set({ chat });
+  const applyLocal = (ev: Parameters<typeof reduceChat>[1]) => patchChat(reduceChat(get().chat, ev));
+
+  const applyServerEvent = (ev: ServerEvent) => {
+    const before = get().chat;
+    const after = reduceChat(before, { ...ev } as never);
+    set({ chat: after });
+    // Notificação local quando um turno nosso termina (sem push remoto no Android).
+    if (after.lastTurnEndedAt && after.lastTurnEndedAt !== before.lastTurnEndedAt && !get().demo) {
+      const body = after.lastError ?? translate(get().lang, 'thinking').replace('…', '') + ' ✓';
+      void notifyLocal('models', after.lastError ?? body, get().notificationsEnabled && before.processing);
+    }
+    // Ao anexar numa sessão, buscar agentes/swarm uma vez.
+    if (!get().demo && conn?.connected && ev.type === 'session' && after.sessionId) {
+      conn.send({ type: 'comm_list', session_id: after.sessionId });
+      conn.send({ type: 'comm_list_swarms', session_id: after.sessionId });
+    }
+    if (!get().demo && conn?.connected && ev.type === 'split_response') {
+      const ns = (ev as { new_session_id?: string }).new_session_id;
+      if (ns) get().switchSession(ns);
+    }
+  };
+
+  return {
+    hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null,
+
+    setSelectedTool: (t) => set({ selectedTool: t }),
+
+    hydrate: async () => {
+      const raw = await vaultGet(META_KEY);
+      if (raw) {
+        try {
+          const m = { ...defaultMeta(), ...(JSON.parse(raw) as Meta) };
+          set({
+            hydrated: true, onboarded: m.onboarded, themeMode: m.themeMode, lang: m.lang,
+            notificationsEnabled: m.notifications, computers: m.computers, activeComputerId: m.activeComputerId,
+            deviceId: m.deviceId || newDeviceId(), recentDirs: m.recentDirs ?? [],
+          });
+          return;
+        } catch { /* meta corrompido: começa limpo */ }
+      }
+      const d = defaultMeta();
+      set({ hydrated: true, deviceId: d.deviceId });
+      await persistMeta({ ...metaOf(get()), deviceId: d.deviceId });
+    },
+
+    setOnboarded: (v) => { set({ onboarded: v }); void persistMeta(metaOf({ ...get(), onboarded: v })); },
+    setThemeMode: (m) => { set({ themeMode: m }); void persistMeta(metaOf({ ...get(), themeMode: m })); },
+    setLang: (l) => { set({ lang: l }); void persistMeta(metaOf({ ...get(), lang: l })); },
+    setNotificationsEnabled: (v) => { set({ notificationsEnabled: v }); void persistMeta(metaOf({ ...get(), notificationsEnabled: v })); },
+
+    addComputer: async (c, token) => {
+      await vaultSet(tokenKey(c.id), token);
+      const computers = [...get().computers.filter((x) => x.id !== c.id), c];
+      set({ computers, activeComputerId: c.id, demo: false });
+      void persistMeta(metaOf({ ...get(), computers, activeComputerId: c.id }));
+      await get().connectActive();
+    },
+
+    removeComputer: async (id) => {
+      await vaultDelete(tokenKey(id));
+      const computers = get().computers.filter((x) => x.id !== id);
+      const active = get().activeComputerId === id ? (computers[0]?.id ?? null) : get().activeComputerId;
+      if (get().activeComputerId === id) get().disconnect();
+      set({ computers, activeComputerId: active, chat: initialChatState() });
+      void persistMeta(metaOf({ ...get(), computers, activeComputerId: active }));
+      if (active) await get().connectActive();
+    },
+
+    switchComputer: async (id) => {
+      get().disconnect();
+      set({ activeComputerId: id, chat: initialChatState(), demo: false });
+      void persistMeta(metaOf({ ...get(), activeComputerId: id }));
+      await get().connectActive();
+    },
+
+    connectActive: async () => {
+      const st = get();
+      const pc = st.computers.find((c) => c.id === st.activeComputerId);
+      if (!pc || st.demo) return;
+      const token = await vaultGet(tokenKey(pc.id));
+      if (!token) { applyLocal({ type: 'local:phase', phase: 'unpaired' }); return; }
+      const base = gatewayBase(pc.host, pc.port, pc.secure);
+      // /health publica o working_dir absoluto que o subscribe exige.
+      let workingDir = pc.workingDir ?? st.chat.workingDir ?? null;
+      const health = await checkHealth(base);
+      if (health.ok && health.health?.working_dir) {
+        workingDir = health.health.working_dir;
+        const computers = get().computers.map((c) => c.id === pc.id
+          ? { ...c, workingDir: workingDir ?? undefined, serverVersion: health.health?.version ?? c.serverVersion } : c);
+        set({ computers });
+        void persistMeta(metaOf({ ...get(), computers }));
+      }
+      applyLocal({ type: 'local:workingDir', workingDir: workingDir ?? '' });
+      get().disconnect();
+      conn = new GatewayConnection({
+        base, token, instanceId: st.deviceId, workingDir,
+        onEvent: (ev) => applyServerEvent(ev),
+        onPhase: (phase, detail) => applyLocal({ type: 'local:phase', phase, detail }),
+      });
+      conn.setSession(get().chat.sessionId);
+      conn.start();
+    },
+
+    disconnect: () => {
+      conn?.stop();
+      conn = null;
+      demoTimers.forEach(clearTimeout);
+      demoTimers = [];
+    },
+
+    enterDemo: () => {
+      get().disconnect();
+      set({ demo: true });
+      patchChat(seedDemoState());
+    },
+
+    exitDemo: () => {
+      demoTimers.forEach(clearTimeout);
+      demoTimers = [];
+      set({ demo: false, chat: initialChatState() });
+      void get().connectActive();
+    },
+
+    applyEvent: applyServerEvent,
+
+    sendUserText: (text, attachments, activeSkill) => {
+      const st = get();
+      const chat = st.chat;
+      const previews = attachments?.map((a) => a.uri);
+      const images = attachments?.map((a) => [a.mediaType, a.base64] as [string, string]);
+      if (st.demo) {
+        const requestId = 1000 + Math.floor(Math.random() * 8000);
+        applyLocal({ type: 'local:user', text, queued: chat.processing, requestId: chat.processing ? null : requestId, images: previews });
+        if (chat.processing) {
+          applyLocal({ type: 'local:user', text: '', queued: false } as never); // placeholder removido abaixo
+          // desfaz o placeholder: o reducer de demo simples só enfileira
+          const c2 = get().chat;
+          patchChat({ ...c2, entries: c2.entries.slice(0, -1) });
+          demoTimers.push(setTimeout(() => {
+            applyServerEvent({ type: 'soft_interrupt_injected', content: text } as never);
+            demoTimers.push(setTimeout(() => applyServerEvent({ type: 'done', id: requestId, req_type: 'message' } as never), 900));
+          }, 700));
+          return;
+        }
+        const steps = demoReplyEvents(requestId);
+        let acc = 0;
+        for (const step of steps) {
+          acc += step.delay;
+          demoTimers.push(setTimeout(() => applyServerEvent(step.event as never), acc));
+        }
+        return;
+      }
+      if (chat.processing) {
+        applyLocal({ type: 'local:user', text, queued: true, images: previews });
+        conn?.send({ type: 'soft_interrupt', content: text, urgent: false, client_id: `${Date.now()}`, ...(images?.length ? { images } : {}) });
+      } else {
+        // id provisório; o real volta no send() — o local:user precisa dele p/ correlacionar o done.
+        const id = conn?.send({ type: 'message', content: text, ...(images?.length ? { images } : {}), ...(activeSkill ? { active_skill: activeSkill } : {}) }) ?? null;
+        applyLocal({ type: 'local:user', text, queued: false, requestId: id, images: previews });
+      }
+    },
+
+    stopTurn: () => {
+      if (get().demo) {
+        demoTimers.forEach(clearTimeout); demoTimers = [];
+        applyServerEvent({ type: 'interrupted' } as never);
+        return;
+      }
+      conn?.send({ type: 'cancel' });
+    },
+
+    cancelQueue: () => { if (!get().demo) conn?.send({ type: 'cancel_soft_interrupts' }); },
+
+    setModel: (model) => { if (!get().demo) conn?.send({ type: 'set_model', model }); else applyServerEvent({ type: 'model_changed', id: 1, model } as never); },
+    setEffort: (effort) => { if (!get().demo) conn?.send({ type: 'set_reasoning_effort', effort }); else applyServerEvent({ type: 'reasoning_effort_changed', effort } as never); },
+    renameCurrentSession: (title) => { if (!get().demo) conn?.send({ type: 'rename_session', title }); else if (get().chat.sessionId) applyServerEvent({ type: 'session_renamed', session_id: get().chat.sessionId, title, display_title: title ?? '' } as never); },
+    checkUsage: () => { if (!get().demo) conn?.send({ type: 'account_usage' }); },
+    refreshTodos: () => { if (!get().demo) conn?.send({ type: 'get_todos' }); },
+    compact: () => { if (!get().demo) conn?.send({ type: 'compact' }); else applyServerEvent({ type: 'compact_result', id: 1, message: 'Contexto compactado (simulação).', success: true } as never); },
+    clearConversation: () => { if (!get().demo) conn?.send({ type: 'clear' }); else patchChat(seedDemoState(initialChatState())); },
+    extractMemory: () => { if (!get().demo) conn?.send({ type: 'trigger_memory_extraction' }); },
+    cloneSession: () => { if (!get().demo) conn?.send({ type: 'split' }); },
+
+    switchSession: (sessionId, workingDir) => {
+      const st = get();
+      const dir = workingDir ?? st.chat.workingDir ?? st.computers.find((c) => c.id === st.activeComputerId)?.workingDir ?? null;
+      if (dir && !st.recentDirs.includes(dir)) {
+        const recentDirs = [dir, ...st.recentDirs].slice(0, 6);
+        set({ recentDirs });
+        void persistMeta(metaOf({ ...get(), recentDirs }));
+      }
+      if (dir) applyLocal({ type: 'local:workingDir', workingDir: dir });
+      applyLocal({ type: 'local:reset', sessionId });
+      if (st.demo) {
+        // Na simulação, trocar de sessão só troca o id/título exibido.
+        patchChat({ ...seedDemoState(get().chat), sessionId, sessionTitle: sessionId ? get().chat.sessionTitles[sessionId] ?? null : null, entries: sessionId ? get().chat.entries : [] });
+        return;
+      }
+      conn?.setWorkingDir(dir);
+      conn?.switchSession(sessionId);
+    },
+
+    newSession: (workingDir) => get().switchSession(null, workingDir),
+
+    refreshAgents: () => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { applyServerEvent({ type: 'comm_members', id: 1, members: get().chat.agents } as never); return; }
+      if (sid && conn) {
+        conn.send({ type: 'comm_list', session_id: sid });
+        conn.send({ type: 'comm_list_swarms', session_id: sid });
+      }
+    },
+
+    messageAgent: (toSession, text) => {
+      const sid = get().chat.sessionId;
+      if (!sid) return;
+      if (!get().demo) conn?.send({ type: 'comm_message', from_session: sid, message: text, to_session: toSession, tldr: text.slice(0, 80) });
+    },
+
+    spawnAgent: (prompt, label) => {
+      const sid = get().chat.sessionId;
+      if (!sid) return;
+      if (!get().demo) conn?.send({ type: 'comm_spawn', session_id: sid, initial_message: prompt, label });
+    },
+  };
+});

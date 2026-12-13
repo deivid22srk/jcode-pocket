@@ -1,0 +1,26 @@
+{
+  "session_id": "session_mock_20261213100000_abc",
+  "history_messages": [
+    { "role": "user", "content": "Explique o backoff de reconexão e corrija o teto para 30s." },
+    {
+      "role": "assistant",
+      "content": "O backoff dobra a espera a cada queda (800ms → 1,6s → 3,2s…). Vou limitar a 30s no `connection.ts`:\n\n```ts\nconst delay = Math.min(30000, 800 * 2 ** Math.min(attempt - 1, 6));\n```"
+    },
+    {
+      "role": "tool",
+      "content": "edit ok: 1 replacement",
+      "tool_data": {
+        "id": "tool-mock-1",
+        "name": "edit",
+        "input": { "file_path": "src/lib/connection.ts", "edits": [{ "old_string": "const delay = 800 * 2 ** attempt;", "new_string": "const delay = Math.min(30000, 800 * 2 ** attempt);" }] },
+        "output": "edit ok: 1 replacement",
+        "intent": "Limitar o backoff a 30s"
+      }
+    },
+    { "role": "assistant", "content": "Pronto. O teto de 30s evita esperas longas demais quando o computador volta — e o `health` continua sendo consultado para detectar token revogado." }
+  ],
+  "agents": [
+    { "session_id": "session_mock_20261213100000_abc", "friendly_name": "lyra", "status": "ready", "detail": "Coordenando a sessão", "role": "coordinator", "files_touched": ["src/lib/connection.ts"] },
+    { "session_id": "session_worker_20261213100100_x1", "friendly_name": "vega", "status": "running", "detail": "Rodando testes do gateway simulado", "task_label": "Testes do mock gateway", "role": "agent", "is_headless": true, "files_touched": ["tools/mock-gateway/server.mjs"] }
+  ]
+}

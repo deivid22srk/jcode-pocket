@@ -1,0 +1,11 @@
+{
+  "name": "mock-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gateway simulado do jcode para o PocketCode (fixtures gravados).",
+  "main": "server.mjs",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

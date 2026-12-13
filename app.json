@@ -1,25 +1,50 @@
 {
   "expo": {
-    "name": "jcode-pocket",
+    "name": "PocketCode",
     "slug": "jcode-pocket",
     "version": "1.0.0",
     "orientation": "portrait",
+    "scheme": "pocketcode",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0C0F"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "app.pocketcode.mobile"
     },
     "android": {
+      "package": "app.pocketcode.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#0A0C0F",
+        "foregroundImage": "./assets/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": true
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        { "cameraPermission": "O PocketCode usa a câmera para ler o QR de pareamento do jcode pair." }
+      ],
+      [
+        "expo-notifications",
+        { "icon": "./assets/icon.png", "color": "#3ED6B5" }
+      ],
+      [
+        "expo-image-picker",
+        { "photosPermission": "O PocketCode acessa suas fotos para anexar imagens à conversa com o jcode." }
+      ]
+    ],
+    "experiments": { "typedRoutes": false }
   }
 }
