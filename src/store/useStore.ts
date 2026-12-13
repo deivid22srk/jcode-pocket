@@ -5,7 +5,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import * as Notifications from 'expo-notifications';
 import { checkHealth, GatewayConnection, newDeviceId } from '../lib/connection';
-import { vaultDelete, vaultGet, vaultSet, META_KEY, tokenKey } from '../lib/secure';
+import { vaultDelete, vaultGet, vaultSet, META_KEY, META_KEY_LEGACY, tokenKey, tokenKeyLegacy } from '../lib/secure';
 import { gatewayBase, routeSelectionFor, type ModelRouteLike, type ServerEvent } from '../lib/protocol';
 import { initialChatState, reduceChat, type ChatState, type ToolEntry } from '../lib/reducer';
 import type { FileChange } from '../lib/diff';
@@ -248,7 +248,7 @@ export const useStore = create<StoreState>((set, get) => {
     clearDirListing: () => set({ dirListing: null }),
 
     hydrate: async () => {
-      const raw = await vaultGet(META_KEY);
+      const raw = (await vaultGet(META_KEY)) ?? (await vaultGet(META_KEY_LEGACY));
       if (raw) {
         try {
           const m = { ...defaultMeta(), ...(JSON.parse(raw) as Meta) };
@@ -299,7 +299,7 @@ export const useStore = create<StoreState>((set, get) => {
       const st = get();
       const pc = st.computers.find((c) => c.id === st.activeComputerId);
       if (!pc || st.demo) return;
-      const token = await vaultGet(tokenKey(pc.id));
+      const token = (await vaultGet(tokenKey(pc.id))) ?? (await vaultGet(tokenKeyLegacy(pc.id)));
       if (!token) { applyLocal({ type: 'local:phase', phase: 'unpaired' }); return; }
       const base = gatewayBase(pc.host, pc.port, pc.secure);
       // /health publica o working_dir absoluto que o subscribe exige.

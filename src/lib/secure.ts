@@ -30,5 +30,11 @@ export async function vaultDelete(key: string): Promise<void> {
   try { await SecureStore.deleteItemAsync(key); } catch { /* ignore */ }
 }
 
-export const tokenKey = (computerId: string) => `token:${computerId}`;
-export const META_KEY = 'pocketcode:meta:v1';
+// O SecureStore do Android rejeita chaves com ':' (so alfanumericos e
+// ".", "-", "_") — com ':' o pareamento ate completava no servidor, mas
+// explodia ao salvar o token no aparelho. Legado fica so para leitura
+// (web/localStorage aceitava ':'; no Android nada foi gravado com ela).
+export const tokenKey = (computerId: string) => `token.${computerId}`;
+export const tokenKeyLegacy = (computerId: string) => `token:${computerId}`;
+export const META_KEY = 'pocketcode.meta.v1';
+export const META_KEY_LEGACY = 'pocketcode:meta:v1';
