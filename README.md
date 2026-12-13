@@ -49,10 +49,14 @@ Para testar contra o mock: pareie manualmente com host `127.0.0.1`, código
 
 Push na `main`, tag `v*` ou disparo manual rodam
 [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml):
-lint/typecheck/testes → `expo prebuild` → Gradle. Com os secrets
+lint/typecheck/testes → `expo prebuild` → Gradle. Gera sempre
+**`assembleRelease` arm64-v8a** (bundle JS embutido — APK debug exigiria o
+Metro rodando e abre com “Unable to load script” no aparelho). Com os secrets
 `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`,
-`ANDROID_STORE_PASSWORD` gera **`assembleRelease` assinado**; sem eles, gera
-**APK de debug** (e baixa o artefato `pocketcode-apk`; em tags, anexa à Release).
+`ANDROID_STORE_PASSWORD` usa a sua keystore; sem eles, assina com uma
+**keystore efêmera gerada no CI** (instalável, mas a assinatura muda a cada
+build — desinstale a anterior antes de instalar a próxima). Artefato
+`pocketcode-apk`; em tags, anexa à Release.
 
 ## Documentação
 

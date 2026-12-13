@@ -64,7 +64,11 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle', 'android/**/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Wire release signing (if keystore secret exists)
+      # RELEASE sempre: APK debug depende do Metro (localhost:8081) e abre com
+      # "Unable to load script" num aparelho real. Sem keystore em secrets,
+      # geramos uma efêmera só para o CI assinar este artefato (a assinatura
+      # muda a cada build — para updates instaláveis, configure os secrets).
+      - name: Wire release signing (secrets or ephemeral CI keystore)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -72,10 +76,15 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "Sem keystore em secrets: build de DEBUG (APK instalável, não assinado para release)."
-            exit 0
+            echo "Sem keystore em secrets: gerando keystore efêmero de CI para assinar o release."
+            keytool -genkeypair -v -keystore android/app/release.keystore \
+              -alias pocketci -keyalg RSA -keysize 2048 -validity 365 \
+              -storepass pocketci -keypass pocketci \
+              -dname "CN=PocketCode CI, O=PocketCode, C=BR" >/dev/null 2>&1
+            export KEY_ALIAS=pocketci KEY_PASSWORD=pocketci STORE_PASSWORD=pocketci
+          else
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           python3 - <<'PY'
           import os, re
           path = 'android/app/build.gradle'
@@ -98,14 +107,23 @@ jobs:
           print('signingConfig.release ligado')
           PY
 
-      - name: Build APK
-        working-directory: android
+      # Apenas arm64-v8a (única ABI alvo): APK menor e sem libs de outras archs.
+      - name: Restrict native libs to arm64-v8a
         run: |
-          if [ -f app/release.keystore ]; then
-            ./gradlew :app:assembleRelease --no-daemon
-          else
-            ./gradlew :app:assembleDebug --no-daemon
-          fi
+          python3 - <<'PY'
+          path = 'android/app/build.gradle'
+          src = open(path).read()
+          marker = 'defaultConfig {'
+          assert marker in src, 'defaultConfig não encontrado no build.gradle gerado'
+          if 'abiFilters' not in src:
+              src = src.replace(marker, marker + '\n        ndk { abiFilters "arm64-v8a" }', 1)
+              open(path, 'w').write(src)
+          print('abiFilters arm64-v8a ligado')
+          PY
+
+      - name: Build APK (release, arm64-v8a)
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
