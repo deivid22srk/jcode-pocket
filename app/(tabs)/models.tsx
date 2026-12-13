@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Banner, Chip, EmptyState, GhostButton, SectionTitle } from '../../src/components/ui';
 import { useTheme } from '../../src/theme/useTheme';
 import { radius, spacing, typography } from '../../src/theme/tokens';
@@ -30,6 +31,7 @@ export default function ModelsScreen() {
   const setContextCap = useStore((s) => s.setContextCap);
   const setEffort = useStore((s) => s.setEffort);
   const checkUsage = useStore((s) => s.checkUsage);
+  const router = useRouter();
 
   const routes = chat.modelRoutes;
   const list = routes.length
@@ -40,7 +42,13 @@ export default function ModelsScreen() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[typography.title, { color: colors.text }]}>{t('models')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[typography.title, { color: colors.text }]}>{t('models')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('providers')} hitSlop={8} onPress={() => router.push('/providers')} style={[styles.providersBtn, { backgroundColor: colors.surface2 }]}>
+            <Ionicons name="server-outline" size={17} color={colors.text} />
+            <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>{t('providers')}</Text>
+          </Pressable>
+        </View>
         {demo ? <Banner icon="flask-outline" tone="info" text={t('demoBanner')} /> : null}
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -133,6 +141,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
   loginRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  providersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, minHeight: 38 },
   modelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
   modelIcon: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

@@ -68,6 +68,7 @@ export type GatewayRequest =
   | { type: 'input_shell'; id: number; command: string }
   | { type: 'runtime_command'; id: number; command: string; args?: string[] }
   | { type: 'set_route'; id: number; selection: Record<string, unknown> }
+  | { type: 'provider_configure'; id: number; name: string; base_url: string; model: string; api_key_env?: string; api_key?: string; context_window?: number; supports_reasoning_effort?: boolean; model_catalog?: boolean; make_default?: boolean }
   | { type: 'set_context_cap'; id: number; session_id: string; max_context_tokens: number | null }
   | { type: 'get_compacted_history'; id: number; recent_history: boolean; visible_messages: number }
   | { type: 'comm_stop'; id: number; session_id: string; target_session: string; force?: boolean }
@@ -173,6 +174,7 @@ export type ServerEvent =
   | { type: 'compact_result'; id: number; message: string; success: boolean }
   | { type: 'reloading'; [k: string]: unknown }
   | { type: 'runtime_command_result'; id: number; command: string; data: unknown; message: string }
+  | { type: 'provider_configured'; id: number; name: string; message: string }
   | { type: 'input_shell_result'; result: { command: string; cwd?: string; output: string; exit_code?: number; duration_ms?: number; truncated?: boolean; failed_to_start?: boolean } }
   | { type: 'resume_all_result'; id: number; resumed: number; skipped: number; message: string; resumed_sessions?: string[] }
   | { type: 'service_tier_changed'; id?: number; service_tier?: string; error?: string; pending?: boolean }

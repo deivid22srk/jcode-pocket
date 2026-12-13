@@ -9,6 +9,7 @@ import { vaultDelete, vaultGet, vaultSet, META_KEY, tokenKey } from '../lib/secu
 import { gatewayBase, routeSelectionFor, type ModelRouteLike, type ServerEvent } from '../lib/protocol';
 import { initialChatState, reduceChat, type ChatState, type ToolEntry } from '../lib/reducer';
 import type { FileChange } from '../lib/diff';
+import type { ProviderForm } from '../lib/providers';
 import { demoReplyEvents, seedDemoState } from '../lib/demo';
 import type { Lang } from '../i18n';
 import { translate } from '../i18n';
@@ -79,6 +80,7 @@ interface StoreState {
   chat: ChatState;
   selectedTool: ToolEntry | null;
   selectedFile: (FileChange & { toolName: string }) | null;
+  providerResult: { name: string; message: string; at: number } | null;
   savedSessions: Record<string, boolean>;
 
   hydrate: () => Promise<void>;
@@ -97,6 +99,8 @@ interface StoreState {
   sendUserText: (text: string, attachments?: Attachment[], activeSkill?: string | null) => void;
   setSelectedTool: (t: ToolEntry | null) => void;
   setSelectedFile: (f: (FileChange & { toolName: string }) | null) => void;
+  configureProvider: (form: ProviderForm) => void;
+  clearProviderResult: () => void;
   stopTurn: () => void;
   cancelQueue: () => void;
   setModel: (model: string) => void;
@@ -152,6 +156,10 @@ export const useStore = create<StoreState>((set, get) => {
   const applyLocal = (ev: Parameters<typeof reduceChat>[1]) => patchChat(reduceChat(get().chat, ev));
 
   const applyServerEvent = (ev: ServerEvent) => {
+    if (ev.type === 'provider_configured') {
+      const e = ev as { name: string; message: string };
+      set({ providerResult: { name: e.name, message: e.message, at: Date.now() } });
+    }
     const before = get().chat;
     const after = reduceChat(before, { ...ev } as never);
     set({ chat: after });
@@ -177,10 +185,34 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
-    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, savedSessions: {},
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, savedSessions: {},
 
     setSelectedTool: (t) => set({ selectedTool: t }),
     setSelectedFile: (f) => set({ selectedFile: f }),
+    clearProviderResult: () => set({ providerResult: null }),
+    configureProvider: (form) => {
+      const name = form.name.trim();
+      if (get().demo) {
+        applyServerEvent({
+          type: 'provider_configured', id: 1, name,
+          message: `[Simulação] Provedor ${name} configurado (${form.baseUrl}, modelo ${form.model.trim()}).`,
+        } as never);
+        return;
+      }
+      const cw = form.contextWindow.trim();
+      conn?.send({
+        type: 'provider_configure',
+        name,
+        base_url: form.baseUrl.trim(),
+        model: form.model.trim(),
+        ...(form.apiKeyEnv.trim() ? { api_key_env: form.apiKeyEnv.trim() } : {}),
+        ...(form.apiKey.trim() ? { api_key: form.apiKey.trim() } : {}),
+        ...(cw ? { context_window: Number(cw) } : {}),
+        ...(form.supportsReasoning ? { supports_reasoning_effort: true } : {}),
+        ...(form.modelCatalog ? { model_catalog: true } : {}),
+        ...(form.makeDefault ? { make_default: true } : {}),
+      });
+    },
 
     hydrate: async () => {
       const raw = await vaultGet(META_KEY);

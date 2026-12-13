@@ -79,6 +79,18 @@ export default function SettingsScreen() {
         <PrimaryButton title={t('addComputer')} icon="add" onPress={() => router.push('/pair')} />
         {!computers.length && !demo ? <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('noComputerHint')}</Text> : null}
         {demo ? <GhostButton title={t('exitDemo')} icon="log-out-outline" onPress={() => { exitDemo(); }} /> : null}
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={t('providers')}
+          onPress={() => router.push('/providers')}
+          style={[styles.pcRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <View style={[styles.pcIcon, { backgroundColor: colors.surface2 }]}><Ionicons name="server-outline" size={20} color={colors.text} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15 }]}>{t('addProvider')}</Text>
+            <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>{t('providerKeyHint').split('.')[0]}.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
+        </Pressable>
 
         <SectionTitle>{t('theme')}</SectionTitle>
         <View style={styles.row}>

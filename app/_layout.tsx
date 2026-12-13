@@ -49,6 +49,7 @@ export default function RootLayout() {
             <Stack.Screen name="chat" />
             <Stack.Screen name="tool" />
             <Stack.Screen name="file" />
+            <Stack.Screen name="providers" />
           </Stack>
         </View>
       </SafeAreaProvider>
