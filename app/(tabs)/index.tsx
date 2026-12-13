@@ -30,6 +30,7 @@ export default function HomeScreen() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? t('greetingMorning') : hour < 18 ? t('greetingAfternoon') : t('greetingEvening');
   const online = demo || chat.phase === 'connected';
+  const loadingLists = !demo && chat.phase !== 'connected' && chat.phase !== 'unpaired';
   const statusLabel = demo ? t('demoBanner').split('—')[0].trim() : chat.phase === 'connected' ? t('connected') : chat.phase === 'reconnecting' ? t('reconnecting') : chat.phase === 'connecting' ? t('connecting') : t('offline');
 
   const openChat = (sessionId: string | null) => {
@@ -145,6 +146,17 @@ export default function HomeScreen() {
               })}
             </View>
           </>
+        ) : loadingLists && !chat.agents.length ? (
+          <>
+            <View style={styles.sectionHead}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('activeAgents')}</Text>
+            </View>
+            <View style={styles.skelWrap}>
+              {[0.7, 0.5].map((w) => (
+                <View key={w} style={[styles.skelBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
+              ))}
+            </View>
+          </>
         ) : null}
 
         <View style={styles.sectionHead}>
@@ -176,7 +188,13 @@ export default function HomeScreen() {
               ) : null}
             </Pressable>
           );
-        }) : (
+        }) : loadingLists && !chat.allSessions.length && !chat.sessionId ? (
+          <View style={styles.skelWrap}>
+            {[0.85, 0.6, 0.75].map((w) => (
+              <View key={w} style={[styles.skelBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
+            ))}
+          </View>
+        ) : (
           <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('noSessionsHint')}</Text>
         )}
         <View style={{ height: 96 }} />
@@ -193,6 +211,8 @@ const styles = StyleSheet.create({
   pcRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, minHeight: 56 },
   pcIconWrap: { position: 'relative' },
   pcIcon: { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  skelWrap: { gap: spacing.sm, paddingVertical: spacing.sm },
+  skelBar: { height: 18, borderRadius: 9 },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: spacing.lg, marginBottom: spacing.xs },
   sectionTitle: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
   pinnedRow: { flexDirection: 'row', gap: spacing.lg, paddingVertical: spacing.sm },

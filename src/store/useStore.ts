@@ -128,6 +128,7 @@ interface StoreState {
   saveConnector: (desk: ConnectorDesk, wire: ConnectorWire) => void;
   removeConnector: (name: string) => void;
   toggleConnector: (name: string, enabled: boolean) => void;
+  deleteSession: (sessionId: string) => void;
   clearDirListing: () => void;
   clearProviderResult: () => void;
   stopTurn: () => void;
@@ -303,6 +304,12 @@ export const useStore = create<StoreState>((set, get) => {
         return;
       }
       conn?.send({ type: 'mcp_configure', name, remove: true });
+    },
+
+    deleteSession: (sessionId) => {
+      if (sessionId === get().chat.sessionId) get().switchSession(null);
+      applyLocal({ type: 'local:removeSession', sessionId } as never);
+      if (!get().demo) conn?.send({ type: 'session_delete', session_id: sessionId });
     },
 
     toggleConnector: (name, enabled) => {

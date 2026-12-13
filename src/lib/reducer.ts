@@ -313,6 +313,7 @@ export type LocalEvent =
   | { type: 'local:error'; text: string }
   | { type: 'local:reset'; sessionId?: string | null }
   | { type: 'local:workingDir'; workingDir: string }
+  | { type: 'local:removeSession'; sessionId: string }
   | { type: 'local:clearQueue' };
 
 export type ReducerEvent = ServerEvent | LocalEvent;
@@ -375,6 +376,13 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
         return s;
       }
       case 'local:workingDir': s.workingDir = (ev as Extract<LocalEvent, { type: 'local:workingDir' }>).workingDir; return s;
+      case 'local:removeSession': {
+        const sid = (ev as Extract<LocalEvent, { type: 'local:removeSession' }>).sessionId;
+        s.allSessions = s.allSessions.filter((x) => x !== sid);
+        delete s.sessionTitles[sid];
+        if (s.sessionId === sid) { s.sessionId = null; s.sessionTitle = null; s.entries = []; }
+        return s;
+      }
       case 'local:clearQueue': return s;
       default: return s;
     }

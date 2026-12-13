@@ -529,6 +529,14 @@ pub enum Request {
         remove: bool,
     },
 
+    /// PocketCode: delete a session (live registry + persisted transcript)
+    /// so the mobile app can let users clean up old sessions.
+    #[serde(rename = "session_delete")]
+    SessionDelete {
+        id: u64,
+        session_id: String,
+    },
+
     /// PocketCode: list subdirectories of `path` on the server host so the
     /// mobile app can offer a folder picker (empty path = server cwd).
     #[serde(rename = "list_dir")]

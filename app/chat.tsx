@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { Banner, Chip } from '../src/components/ui';
+import { Banner, Chip, GhostButton } from '../src/components/ui';
 import { Composer } from '../src/components/Composer';
 import { FadeBottom, FadeTop } from '../src/components/FadeBottom';
 import { OptionsDialog, PromptDialog, type DialogOption } from '../src/components/Dialogs';
@@ -606,6 +606,7 @@ export default function ChatScreen() {
                 style={[styles.sheetSearchInput, { color: colors.text }]}
               />
             </View>
+            <GhostButton title={t('addProvider')} icon="add-circle-outline" onPress={() => { setShowModels(false); router.push('/providers'); }} style={{ minHeight: 48 }} />
           </View>
         </View>
       </Modal>

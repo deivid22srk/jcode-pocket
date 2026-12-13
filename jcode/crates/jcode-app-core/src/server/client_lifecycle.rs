@@ -2396,6 +2396,25 @@ pub(super) async fn handle_client(
                 }
             }
 
+            Request::SessionDelete { id, session_id } => {
+                match super::session_delete::apply(&session_id, &sessions).await {
+                    Ok(_message) => {
+                        let _ = client_event_tx.send(ServerEvent::SessionDeleted {
+                            id,
+                            session_id: session_id.clone(),
+                        });
+                        let _ = client_event_tx.send(ServerEvent::Done { id });
+                    }
+                    Err(e) => {
+                        let _ = client_event_tx.send(ServerEvent::Error {
+                            id,
+                            message: e.to_string(),
+                            retry_after_secs: None,
+                        });
+                    }
+                }
+            }
+
             Request::ListDir { id, path } => {
                 match super::dir_listing::list_dir(&path) {
                     Ok((resolved, entries)) => {

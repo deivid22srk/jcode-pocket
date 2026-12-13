@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,6 +23,7 @@ export default function SessionsScreen() {
   const switchSession = useStore((s) => s.switchSession);
   const renameCurrentSession = useStore((s) => s.renameCurrentSession);
   const connectActive = useStore((s) => s.connectActive);
+  const deleteSession = useStore((s) => s.deleteSession);
   const browseDir = useStore((s) => s.browseDir);
   const clearDirListing = useStore((s) => s.clearDirListing);
   const dirListing = useStore((s) => s.dirListing);
@@ -48,6 +49,15 @@ export default function SessionsScreen() {
     if (sid !== chat.sessionId) switchSession(sid);
     router.push('/chat');
   };
+
+  const confirmDelete = (sid: string, title: string) => {
+    Alert.alert(t('deleteSession'), `${title}\n\n${t('deleteSessionBody')}`, [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('deleteSession'), style: 'destructive', onPress: () => deleteSession(sid) },
+    ]);
+  };
+
+  const loadingSessions = !demo && chat.phase !== 'connected' && chat.phase !== 'unpaired' && !chat.allSessions.length && !chat.sessionId;
 
   const offline = !demo && chat.phase !== 'connected';
 
@@ -98,6 +108,9 @@ export default function SessionsScreen() {
                   </View>
                 </View>
               </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${t('deleteSession')} ${title}`} hitSlop={8} onPress={() => confirmDelete(sid, title)} style={styles.iconBtn}>
+                <Ionicons name="trash-outline" size={19} color={colors.danger} />
+              </Pressable>
               {isCurrent ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={t('rename')} hitSlop={8} onPress={() => setRenaming(true)} style={[styles.iconBtn, { backgroundColor: colors.surface2, borderRadius: 24 }]}>
                   <Ionicons name="pencil-outline" size={19} color={colors.textMuted} />
@@ -106,7 +119,13 @@ export default function SessionsScreen() {
               {!isCurrent ? <Ionicons name="chevron-forward" size={16} color={colors.textFaint} /> : null}
             </View>
           );
-        }) : (
+        }) : loadingSessions ? (
+          <View style={styles.skelWrap}>
+            {[0.85, 0.6, 0.75].map((w) => (
+              <View key={w} style={[styles.skelBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
+            ))}
+          </View>
+        ) : (
           <EmptyState icon="albums-outline" title={t('noSessions')} hint={t('noSessionsHint')}
             action={offline ? <PrimaryButton title={t('retry')} icon="refresh-outline" onPress={() => void connectActive()} /> : undefined} />
         )}
@@ -162,6 +181,8 @@ const styles = StyleSheet.create({
   rowCardInner: { borderBottomWidth: 0 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minWidth: 0 },
   iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  skelWrap: { gap: spacing.sm, paddingVertical: spacing.sm },
+  skelBar: { height: 18, borderRadius: 9 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: spacing.md, maxHeight: '86%' },
   grab: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 4 },

@@ -21,6 +21,7 @@ export default function AgentsScreen() {
   const router = useRouter();
   const chat = useStore((s) => s.chat);
   const demo = useStore((s) => s.demo);
+  const loadingAgents = !demo && chat.phase !== 'connected' && chat.phase !== 'unpaired' && !chat.agents.length;
   const lang = useStore((s) => s.lang);
   const refreshAgents = useStore((s) => s.refreshAgents);
   const messageAgent = useStore((s) => s.messageAgent);
@@ -104,7 +105,7 @@ export default function AgentsScreen() {
           const isCurrent = a.session_id === chat.sessionId;
           return (
             <View key={a.session_id} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.cardHead}>
+              <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => { if (!isCurrent) switchSession(a.session_id); router.push('/chat'); }} style={styles.cardHead}>
                 <AgentAvatar name={name} size={46} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={styles.nameRow}>
@@ -117,7 +118,7 @@ export default function AgentsScreen() {
                     <Text style={[typography.caption, { color: colors.textMuted }]}>{statusMeta(a.status, lang).label}{a.task_label ? ` · ${a.task_label}` : ''}</Text>
                   </View>
                 </View>
-              </View>
+              </Pressable>
               {a.detail ? <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{a.detail}</Text> : null}
               {a.files_touched?.length ? (
                 <View style={styles.row}>
@@ -147,7 +148,13 @@ export default function AgentsScreen() {
               </View>
             </View>
           );
-        }) : (
+        }) : loadingAgents ? (
+          <View style={styles.skelWrap}>
+            {[0.85, 0.6, 0.75].map((w) => (
+              <View key={w} style={[styles.skelBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
+            ))}
+          </View>
+        ) : (
           <EmptyState icon="people-outline" title={t('noAgents')} hint={t('noAgentsHint')} />
         )}
 
@@ -246,6 +253,8 @@ const styles = StyleSheet.create({
   contextCard: { borderRadius: radius.lg, padding: spacing.md, gap: 3 },
   iconBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  skelWrap: { gap: spacing.sm, paddingVertical: spacing.sm },
+  skelBar: { height: 18, borderRadius: 9 },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   cardHead: { flexDirection: 'row', gap: spacing.md, alignItems: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },

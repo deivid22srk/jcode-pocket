@@ -957,6 +957,7 @@ impl Request {
             Request::CommAwaitMembers { id, .. } => *id,
             Request::ProviderConfigure { id, .. } => *id,
             Request::McpConfigure { id, .. } => *id,
+            Request::SessionDelete { id, .. } => *id,
             Request::ListDir { id, .. } => *id,
         }
     }

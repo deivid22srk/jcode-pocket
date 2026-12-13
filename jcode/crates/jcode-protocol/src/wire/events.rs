@@ -160,6 +160,9 @@ pub enum ServerEvent {
     /// PocketCode: an MCP connector was created/updated/removed via McpConfigure.
     #[serde(rename = "mcp_configured")]
     McpConfigured { id: u64, name: String, message: String },
+    /// PocketCode: a session was deleted via SessionDelete.
+    #[serde(rename = "session_deleted")]
+    SessionDeleted { id: u64, session_id: String },
     /// PocketCode: subdirectories of `path` for the mobile folder picker.
     #[serde(rename = "dir_listing")]
     DirListing {

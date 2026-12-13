@@ -49,6 +49,8 @@ function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEnt
   const t = useT();
   const lang = useStore((st) => st.lang);
   const setSelectedTool = useStore((s) => s.setSelectedTool);
+  const switchSession = useStore((s) => s.switchSession);
+  const agents = useStore((s) => s.chat.agents);
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const summary = toolSummary(tool) || tool.intent || '';
@@ -56,9 +58,40 @@ function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEnt
   const changes = fileChanges([tool]);
   const statusIcon = tool.status === 'done' ? 'checkmark-circle' : tool.status === 'failed' ? 'close-circle' : tool.status === 'cancelled' ? 'remove-circle-outline' : 'hourglass-outline';
   const statusColor = tool.status === 'failed' ? colors.danger : tool.status === 'done' ? colors.success : tool.status === 'cancelled' ? colors.textFaint : colors.warn;
+  const isSubagent = ['agent', 'task', 'task_runner', 'subagent'].includes(tool.name.toLowerCase());
+  const subInput = (tool.input ?? {}) as Record<string, unknown>;
+  const subTypeRaw = typeof subInput.subagent_type === 'string' ? subInput.subagent_type : typeof subInput.type === 'string' ? subInput.type : '';
+  const subTitle = (typeof subInput.description === 'string' && subInput.description) || (typeof subInput.label === 'string' && subInput.label) || (subTypeRaw ? subTypeRaw.charAt(0).toUpperCase() + subTypeRaw.slice(1) : toolLabel(tool.name, lang));
+  const subPrompt = typeof subInput.prompt === 'string' ? subInput.prompt : typeof subInput.task === 'string' ? subInput.task : summary;
+  const openSubagent = () => {
+    const ids: string[] = tool.output.match(/session_[A-Za-z0-9_-]+/g) ?? [];
+    const byId = agents.find((a) => ids.includes(a.session_id))?.session_id;
+    const needle = String(subTitle).toLowerCase().slice(0, 24);
+    const byName = agents.find((a) => a.friendly_name && (a.friendly_name.toLowerCase().includes(needle) || needle.includes(a.friendly_name.toLowerCase())))?.session_id;
+    const target = byId ?? byName ?? ids[0];
+    if (target) { switchSession(target); router.push('/chat'); }
+    else router.push('/agents');
+  };
 
   return (
     <Animated.View entering={FadeIn.duration(220)} style={[styles.card, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
+      {isSubagent ? (
+        <View style={styles.head}>
+          <Pressable accessibilityRole="button" accessibilityLabel={subTitle} onPress={openSubagent} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <View style={[styles.iconBox, { backgroundColor: colors.surface2 }]}>
+              <Ionicons name="grid-outline" size={17} color={colors.text} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={[styles.toolName, { color: colors.text }]}>{subTitle}</Text>
+              <Text numberOfLines={1} style={[styles.summary, { color: colors.textMuted }]}>{subPrompt}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${toolLabel(tool.name, lang)} ${summary}`} accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
+          </Pressable>
+        </View>
+      ) : (
       <Pressable
         accessibilityRole="button" accessibilityLabel={`${toolLabel(tool.name, lang)} ${summary}`} accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)} style={styles.head}
@@ -77,7 +110,9 @@ function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEnt
           {tool.intent && tool.intent !== summary ? <Text numberOfLines={1} style={[styles.intent, { color: colors.textFaint }]}>{tool.intent}</Text> : null}
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
+
       </Pressable>
+      )}
 
       {open ? (
         <View style={{ gap: spacing.sm }}>

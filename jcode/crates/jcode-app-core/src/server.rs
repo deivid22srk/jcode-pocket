@@ -62,6 +62,7 @@ mod runtime;
 mod runtime_commands;
 mod dir_listing;
 mod mcp_configure;
+mod session_delete;
 mod provider_configure;
 mod runtime_special_commands;
 mod runtime_ssh_accounts;
