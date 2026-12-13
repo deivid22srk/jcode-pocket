@@ -16,6 +16,24 @@ import { translate } from '../i18n';
 
 export type ThemeMode = 'system' | 'dark' | 'light';
 
+export interface ConnectorDesk {
+  name: string;
+  presetId: string;
+  kind: 'http' | 'stdio';
+  target: string;
+  enabled: boolean;
+}
+
+export interface ConnectorWire {
+  command?: string;
+  args?: string[];
+  url?: string;
+  transport?: string;
+  env?: Record<string, string>;
+  headers?: Record<string, string>;
+  enabled?: boolean;
+}
+
 export interface Computer {
   id: string;
   name: string;
@@ -38,11 +56,12 @@ interface Meta {
   deviceId: string;
   recentDirs: string[];
   sessionId: string | null;
+  connectors: ConnectorDesk[];
 }
 
 const defaultMeta = (): Meta => ({
   onboarded: false, themeMode: 'system', lang: 'pt', notifications: false,
-  computers: [], activeComputerId: null, deviceId: newDeviceId(), recentDirs: [], sessionId: null,
+  computers: [], activeComputerId: null, deviceId: newDeviceId(), recentDirs: [], sessionId: null, connectors: [],
 });
 
 let conn: GatewayConnection | null = null;
@@ -84,6 +103,8 @@ interface StoreState {
   providerResult: { name: string; message: string; at: number } | null;
   dirListing: { path: string; entries: { name: string; is_dir: boolean }[]; error: string | null } | null;
   savedSessionId: string | null;
+  connectors: ConnectorDesk[];
+  connectorResult: { name: string; message: string; at: number } | null;
   savedSessions: Record<string, boolean>;
 
   hydrate: () => Promise<void>;
@@ -104,6 +125,9 @@ interface StoreState {
   setSelectedFile: (f: (FileChange & { toolName: string }) | null) => void;
   configureProvider: (form: ProviderForm) => void;
   browseDir: (path: string) => void;
+  saveConnector: (desk: ConnectorDesk, wire: ConnectorWire) => void;
+  removeConnector: (name: string) => void;
+  toggleConnector: (name: string, enabled: boolean) => void;
   clearDirListing: () => void;
   clearProviderResult: () => void;
   stopTurn: () => void;
@@ -152,7 +176,7 @@ interface StoreState {
 function metaOf(s: StoreState): Meta {
   return {
     onboarded: s.onboarded, themeMode: s.themeMode, lang: s.lang, notifications: s.notificationsEnabled,
-    computers: s.computers, activeComputerId: s.activeComputerId, deviceId: s.deviceId, recentDirs: s.recentDirs, sessionId: s.savedSessionId,
+    computers: s.computers, activeComputerId: s.activeComputerId, deviceId: s.deviceId, recentDirs: s.recentDirs, sessionId: s.savedSessionId, connectors: s.connectors,
   };
 }
 
@@ -164,6 +188,10 @@ export const useStore = create<StoreState>((set, get) => {
     if (ev.type === 'provider_configured') {
       const e = ev as { name: string; message: string };
       set({ providerResult: { name: e.name, message: e.message, at: Date.now() } });
+    }
+    if (ev.type === 'mcp_configured') {
+      const e = ev as { name: string; message: string };
+      set({ connectorResult: { name: e.name, message: e.message, at: Date.now() } });
     }
     if (ev.type === 'dir_listing') {
       const e = ev as { path: string; entries?: { name: string; is_dir: boolean }[]; error?: string | null };
@@ -200,7 +228,7 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
-    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, dirListing: null, savedSessionId: null, savedSessions: {},
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, providerResult: null, dirListing: null, savedSessionId: null, connectors: [], connectorResult: null, savedSessions: {},
 
     setSelectedTool: (t) => set({ selectedTool: t }),
     setSelectedFile: (f) => set({ selectedFile: f }),
@@ -255,6 +283,39 @@ export const useStore = create<StoreState>((set, get) => {
 
     clearDirListing: () => set({ dirListing: null }),
 
+    saveConnector: (desk, wire) => {
+      const next = [...get().connectors.filter((x) => x.name !== desk.name), desk];
+      set({ connectors: next });
+      void persistMeta(metaOf({ ...get(), connectors: next }));
+      if (get().demo) {
+        applyServerEvent({ type: 'mcp_configured', id: 1, name: desk.name, message: `[Simulação] Conector ${desk.name} salvo no servidor.` } as never);
+        return;
+      }
+      conn?.send({ type: 'mcp_configure', name: desk.name, ...wire });
+    },
+
+    removeConnector: (name) => {
+      const next = get().connectors.filter((x) => x.name !== name);
+      set({ connectors: next });
+      void persistMeta(metaOf({ ...get(), connectors: next }));
+      if (get().demo) {
+        applyServerEvent({ type: 'mcp_configured', id: 1, name, message: `[Simulação] Conector ${name} removido.` } as never);
+        return;
+      }
+      conn?.send({ type: 'mcp_configure', name, remove: true });
+    },
+
+    toggleConnector: (name, enabled) => {
+      const next = get().connectors.map((x) => (x.name === name ? { ...x, enabled } : x));
+      set({ connectors: next });
+      void persistMeta(metaOf({ ...get(), connectors: next }));
+      if (get().demo) {
+        applyServerEvent({ type: 'mcp_configured', id: 1, name, message: `[Simulação] Conector ${name} ${enabled ? 'ativado' : 'desativado'}.` } as never);
+        return;
+      }
+      conn?.send({ type: 'mcp_configure', name, enabled });
+    },
+
     hydrate: async () => {
       const raw = (await vaultGet(META_KEY)) ?? (await vaultGet(META_KEY_LEGACY));
       if (raw) {
@@ -263,7 +324,7 @@ export const useStore = create<StoreState>((set, get) => {
           set({
             hydrated: true, onboarded: m.onboarded, themeMode: m.themeMode, lang: m.lang,
             notificationsEnabled: m.notifications, computers: m.computers, activeComputerId: m.activeComputerId,
-            deviceId: m.deviceId || newDeviceId(), recentDirs: m.recentDirs ?? [], savedSessionId: m.sessionId ?? null,
+            deviceId: m.deviceId || newDeviceId(), recentDirs: m.recentDirs ?? [], savedSessionId: m.sessionId ?? null, connectors: m.connectors ?? [],
           });
           return;
         } catch { /* meta corrompido: começa limpo */ }

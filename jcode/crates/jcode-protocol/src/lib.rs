@@ -956,6 +956,7 @@ impl Request {
             Request::CommUnsubscribeChannel { id, .. } => *id,
             Request::CommAwaitMembers { id, .. } => *id,
             Request::ProviderConfigure { id, .. } => *id,
+            Request::McpConfigure { id, .. } => *id,
             Request::ListDir { id, .. } => *id,
         }
     }

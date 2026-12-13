@@ -501,6 +501,34 @@ pub enum Request {
         make_default: bool,
     },
 
+    /// PocketCode: create/replace/remove an MCP server ("connector") entry
+    /// in ~/.jcode/mcp.json so the mobile app can manage connectors
+    /// (GitHub, Google Drive, ...) without shell access. Secrets typed in
+    /// the app are persisted only in the server's mcp.json and never
+    /// returned in events. With only `enabled` set, toggles the existing
+    /// entry; with `remove`, deletes it.
+    #[serde(rename = "mcp_configure")]
+    McpConfigure {
+        id: u64,
+        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        command: Option<String>,
+        #[serde(default)]
+        args: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        transport: Option<String>,
+        #[serde(default)]
+        env: std::collections::HashMap<String, String>,
+        #[serde(default)]
+        headers: std::collections::HashMap<String, String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        enabled: Option<bool>,
+        #[serde(default)]
+        remove: bool,
+    },
+
     /// PocketCode: list subdirectories of `path` on the server host so the
     /// mobile app can offer a folder picker (empty path = server cwd).
     #[serde(rename = "list_dir")]

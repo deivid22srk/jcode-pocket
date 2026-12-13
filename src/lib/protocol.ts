@@ -80,6 +80,7 @@ export type GatewayRequest =
   | { type: 'set_route'; id: number; selection: Record<string, unknown> }
   | { type: 'provider_configure'; id: number; name: string; base_url: string; model: string; api_key_env?: string; api_key?: string; context_window?: number; supports_reasoning_effort?: boolean; model_catalog?: boolean; make_default?: boolean }
   | { type: 'list_dir'; id: number; path: string }
+  | { type: 'mcp_configure'; id: number; name: string; command?: string; args?: string[]; url?: string; transport?: string; env?: Record<string, string>; headers?: Record<string, string>; enabled?: boolean; remove?: boolean }
   | { type: 'set_context_cap'; id: number; session_id: string; max_context_tokens: number | null }
   | { type: 'get_compacted_history'; id: number; recent_history: boolean; visible_messages: number }
   | { type: 'comm_stop'; id: number; session_id: string; target_session: string; force?: boolean }
@@ -188,6 +189,7 @@ export type ServerEvent =
   | { type: 'runtime_command_result'; id: number; command: string; data: unknown; message: string }
   | { type: 'provider_configured'; id: number; name: string; message: string }
   | { type: 'dir_listing'; id: number; path: string; entries: { name: string; is_dir: boolean }[]; error?: string | null }
+  | { type: 'mcp_configured'; id: number; name: string; message: string }
   | { type: 'side_pane_images'; session_id?: string; images: RenderedImageMsg[] }
   | { type: 'generated_image'; id: string; path: string; metadata_path?: string; output_format?: string; revised_prompt?: string }
   | { type: 'input_shell_result'; result: { command: string; cwd?: string; output: string; exit_code?: number; duration_ms?: number; truncated?: boolean; failed_to_start?: boolean } }

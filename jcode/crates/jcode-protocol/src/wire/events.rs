@@ -157,6 +157,9 @@ pub enum ServerEvent {
     /// PocketCode: a named provider profile was created/updated via ProviderConfigure.
     #[serde(rename = "provider_configured")]
     ProviderConfigured { id: u64, name: String, message: String },
+    /// PocketCode: an MCP connector was created/updated/removed via McpConfigure.
+    #[serde(rename = "mcp_configured")]
+    McpConfigured { id: u64, name: String, message: String },
     /// PocketCode: subdirectories of `path` for the mobile folder picker.
     #[serde(rename = "dir_listing")]
     DirListing {

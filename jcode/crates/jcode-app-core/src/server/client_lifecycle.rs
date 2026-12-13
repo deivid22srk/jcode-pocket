@@ -2354,6 +2354,48 @@ pub(super) async fn handle_client(
                 }
             }
 
+            Request::McpConfigure {
+                id,
+                name,
+                command,
+                args,
+                url,
+                transport,
+                env,
+                headers,
+                enabled,
+                remove,
+            } => {
+                let input = super::mcp_configure::McpConfigureInput {
+                    name,
+                    command,
+                    args,
+                    url,
+                    transport,
+                    env,
+                    headers,
+                    enabled,
+                    remove,
+                };
+                match super::mcp_configure::apply(&input) {
+                    Ok(message) => {
+                        let _ = client_event_tx.send(ServerEvent::McpConfigured {
+                            id,
+                            name: input.name.clone(),
+                            message,
+                        });
+                        let _ = client_event_tx.send(ServerEvent::Done { id });
+                    }
+                    Err(e) => {
+                        let _ = client_event_tx.send(ServerEvent::Error {
+                            id,
+                            message: e.to_string(),
+                            retry_after_secs: None,
+                        });
+                    }
+                }
+            }
+
             Request::ListDir { id, path } => {
                 match super::dir_listing::list_dir(&path) {
                     Ok((resolved, entries)) => {

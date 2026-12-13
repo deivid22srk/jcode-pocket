@@ -92,6 +92,19 @@ export default function SettingsScreen() {
           <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
         </Pressable>
 
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={t('connectors')}
+          onPress={() => router.push('/connectors')}
+          style={[styles.pcRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+        >
+          <View style={[styles.pcIcon, { backgroundColor: colors.surface2 }]}><Ionicons name="extension-puzzle-outline" size={20} color={colors.text} /></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15 }]}>{t('connectors')}</Text>
+            <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>{t('connectorsSubtitle')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
+        </Pressable>
+
         <SectionTitle>{t('theme')}</SectionTitle>
         <View style={styles.row}>
           {(['system', 'dark', 'light'] as ThemeMode[]).map((m) => (
