@@ -46,7 +46,7 @@ jobs:
 
       - name: Build jcode (release)
         working-directory: jcode
-        run: cargo build --release --bin jcode
+        run: cargo build --release --locked --bin jcode
 
       - name: Package tarball
         run: |

@@ -1,5 +1,6 @@
 /target
-Cargo.lock
+# Cargo.lock is versioned in this fork: fresh resolution currently conflicts
+# (ratatui-macros >=0.7.2 needs ratatui-core ^0.1.2; vendored patch is 0.1.0).
 __pycache__/
 /.wrangler/
 /tmp/
