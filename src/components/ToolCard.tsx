@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { fmtDuration, toolSummary, type ToolEntry } from '../lib/reducer';
@@ -107,7 +107,145 @@ function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEnt
 
 export const ToolCard = React.memo(ToolCardInner);
 
+const basename = (path: string) => path.split('/').filter(Boolean).pop() ?? path;
+
+/** Grupo recolhível de ferramentas de um turno ("Usou N ferramentas"),
+ *  com prévia dos arquivos alterados e botão Abrir (visualizador completo). */
+export function ToolGroup({ tools }: { tools: ToolEntry[] }) {
+  const { colors } = useTheme();
+  const t = useT();
+  const lang = useStore((st) => st.lang);
+  const setSelectedFile = useStore((st) => st.setSelectedFile);
+  const router = useRouter();
+  const changes = useMemo(() => fileChanges(tools), [tools]);
+  const [override, setOverride] = useState<boolean | null>(null);
+  const open = override ?? changes.length > 0;
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const running = tools.some((tl) => tl.status === 'running' || tl.status === 'pending');
+  const label = lang === 'pt'
+    ? (tools.length === 1 ? 'Usou 1 ferramenta' : `Usou ${tools.length} ferramentas`)
+    : (tools.length === 1 ? 'Used 1 tool' : `Used ${tools.length} tools`);
+
+  const openFile = (change: (typeof changes)[number]) => {
+    const toolName = tools.find((tl) => fileChanges([tl]).some((c) => c.path === change.path))?.name ?? 'tool';
+    setSelectedFile({ ...change, toolName });
+    router.push('/file');
+  };
+
+  return (
+    <Animated.View entering={FadeIn.duration(220)} style={[styles.groupCard, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }}
+        onPress={() => setOverride(!open)} style={styles.groupHead}
+      >
+        <View style={[styles.iconBox, { backgroundColor: colors.surface2 }]}>
+          <Ionicons name="hammer-outline" size={17} color={colors.text} />
+        </View>
+        <Text style={[styles.groupTitle, { color: colors.text }]}>{label}</Text>
+        {running ? <ActivityIndicator size="small" color={colors.warn} /> : null}
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
+      </Pressable>
+
+      {open ? (
+        <View style={{ gap: spacing.md }}>
+          {tools.map((tool) => {
+            const summary = toolSummary(tool) || tool.intent || '';
+            const duration = fmtDuration(tool.startedAt && tool.endedAt ? tool.endedAt - tool.startedAt : null);
+            const statusColor = tool.status === 'failed' ? colors.danger : tool.status === 'done' ? colors.success : tool.status === 'cancelled' ? colors.textFaint : colors.warn;
+            const detailOpen = !!expanded[tool.id];
+            const hasDetail = !!(tool.input || tool.output || tool.error);
+            return (
+              <View key={tool.id} style={{ gap: spacing.sm }}>
+                <Pressable
+                  accessibilityRole="button" accessibilityLabel={`${tool.name} ${summary}`}
+                  accessibilityState={{ expanded: detailOpen }} disabled={!hasDetail}
+                  onPress={() => setExpanded((m) => ({ ...m, [tool.id]: !m[tool.id] }))}
+                  style={styles.head}
+                >
+                  <View style={[styles.iconBox, { backgroundColor: colors.surface2 }]}>
+                    <Ionicons name={ICONS[tool.name] ?? 'hammer-outline'} size={17} color={colors.text} />
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <View style={styles.titleRow}>
+                      <Text style={[styles.toolName, { color: colors.text }]}>{tool.name}</Text>
+                      <View style={[styles.statusDotSm, { backgroundColor: statusColor }]} />
+                      {duration ? <Text style={[styles.meta, { color: colors.textFaint }]}>{duration}</Text> : null}
+                    </View>
+                    {summary ? <Text numberOfLines={1} style={[styles.summary, { color: colors.textMuted }]}>{summary}</Text> : null}
+                  </View>
+                  {hasDetail ? <Ionicons name={detailOpen ? 'chevron-up' : 'chevron-down'} size={17} color={colors.textFaint} /> : null}
+                </Pressable>
+                {detailOpen && hasDetail ? (
+                  <View style={{ gap: spacing.sm }}>
+                    {tool.intent ? <Text style={[styles.intent, { color: colors.textFaint }]}>{tool.intent}</Text> : null}
+                    {tool.input ? (
+                      <View>
+                        <Text style={[styles.label, { color: colors.textFaint }]}>{t('input')}</Text>
+                        <Text style={[styles.mono, { color: colors.textMuted, backgroundColor: colors.codeBg }]} numberOfLines={8}>
+                          {JSON.stringify(tool.input, null, 2)}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {tool.output ? (
+                      <View>
+                        <Text style={[styles.label, { color: colors.textFaint }]}>{t('output')}</Text>
+                        <ScrollView style={{ maxHeight: 170 }} nestedScrollEnabled>
+                          <Text style={[styles.mono, { color: tool.error ? colors.danger : colors.textMuted, backgroundColor: colors.codeBg }]}>{tool.output}</Text>
+                        </ScrollView>
+                      </View>
+                    ) : null}
+                    {tool.error ? <Text style={[styles.mono, { color: colors.danger }]}>{tool.error}</Text> : null}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+
+          {changes.map((change) => (
+            <View key={change.path} style={{ gap: spacing.sm }}>
+              <View style={{ gap: 4 }}>
+                <View style={styles.filePreviewHead}>
+                  <Ionicons
+                    name={change.status === 'added' || change.status === 'written' ? 'create-outline' : change.status === 'deleted' ? 'trash-outline' : change.status === 'moved' ? 'git-branch-outline' : 'construct-outline'}
+                    size={16} color={colors.textMuted}
+                  />
+                  <Text numberOfLines={1} style={[styles.summary, { color: colors.text, flex: 1, minWidth: 0, fontWeight: '700' }]}>{change.path}</Text>
+                </View>
+                <View style={[styles.filePreviewHead, { paddingLeft: 23 }]}>
+                  <Text style={{ color: colors.success, fontWeight: '700', fontSize: 12.5 }}>+{change.added}</Text>
+                  <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12.5 }}>−{change.removed}</Text>
+                </View>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${t('openFile')} ${basename(change.path)}`} onPress={() => openFile(change)}>
+                <DiffLines lines={change.diff} maxLines={7} />
+              </Pressable>
+              {change.diff.length > 7 ? (
+                <Text style={[styles.meta, { color: colors.textFaint }]}>{t('showAllLines')} ({change.diff.length})</Text>
+              ) : null}
+              <Pressable
+                accessibilityRole="button" accessibilityLabel={`${t('openFile')} ${basename(change.path)}`}
+                onPress={() => openFile(change)}
+                style={({ pressed }) => [styles.openFileRow, { borderTopColor: colors.border, opacity: pressed ? 0.65 : 1 }]}
+              >
+                <Ionicons name="code-slash-outline" size={17} color={colors.text} />
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14.5, flex: 1 }}>{t('openFile')} {basename(change.path)}</Text>
+                <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  groupCard: { borderRadius: 20, borderWidth: 1, padding: spacing.md, gap: spacing.md },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
+  groupTitle: { flex: 1, fontSize: 15.5, fontWeight: '600' },
+  statusDotSm: { width: 8, height: 8, borderRadius: 4 },
+  filePreviewHead: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  openFileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm },
   card: { borderRadius: 18, borderWidth: 1, padding: spacing.md, gap: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   iconBox: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

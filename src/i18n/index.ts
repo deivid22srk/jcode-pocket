@@ -153,6 +153,10 @@ const pt = {
   retryLast: 'Repetir última mensagem',
   compactedHistory: 'Histórico compactado',
   contextCap: 'Cap de contexto',
+  openFile: 'Abrir',
+  showAllLines: 'Mostrar todas as linhas',
+  scrollToBottom: 'Ir para o fim da conversa',
+  share: 'Compartilhar',
 } as const;
 
 export type DictKey = keyof typeof pt;
@@ -307,6 +311,10 @@ const en: Record<DictKey, string> = {
   retryLast: 'Retry last message',
   compactedHistory: 'Compacted history',
   contextCap: 'Context cap',
+  openFile: 'Open',
+  showAllLines: 'Show all lines',
+  scrollToBottom: 'Scroll to bottom',
+  share: 'Share',
 };
 
 const dicts: Record<Lang, Record<DictKey, string>> = { pt, en };

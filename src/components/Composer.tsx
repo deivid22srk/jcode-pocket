@@ -17,12 +17,14 @@ interface Props {
   onStop: () => void;
   onSlashCommand: (commandId: string) => void;
   onShellCommand?: (command: string) => void;
+  modelName?: string | null;
+  onModelPress?: () => void;
 }
 
 // Composer flutuante estilo Grok Bot/Cue: botão "+" em círculo separado à
 // esquerda, campo pill branco com sombra e botão circular à direita
 // (preto com seta quando há texto; quadrado quando está trabalhando).
-export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand }: Props) {
+export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand, modelName, onModelPress }: Props) {
   const { colors } = useTheme();
   const t = useT();
   const [text, setText] = useState('');
@@ -172,21 +174,28 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
         </View>
       ) : null}
 
-      <View style={styles.barRow}>
-        <Pressable
-          accessibilityRole="button" accessibilityLabel={t('attachPhoto')} onPress={pickAttach}
-          style={[styles.plusBtn, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}
-        >
-          <Ionicons name="add" size={26} color={colors.text} />
-        </Pressable>
-
-        <View style={[styles.pill, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}>
-          <TextInput
-            ref={inputRef} value={text} onChangeText={setText} multiline accessibilityLabel={t('messagePlaceholder')}
-            placeholder={placeholder} placeholderTextColor={colors.textFaint}
-            style={[styles.input, { color: colors.text }]}
-            onSubmitEditing={send} blurOnSubmit={false}
-          />
+      <View style={[styles.card, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}>
+        <TextInput
+          ref={inputRef} value={text} onChangeText={setText} multiline accessibilityLabel={t('messagePlaceholder')}
+          placeholder={placeholder} placeholderTextColor={colors.textFaint}
+          style={[styles.input, { color: colors.text }]}
+          onSubmitEditing={send} blurOnSubmit={false}
+        />
+        <View style={styles.cardRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('attachPhoto')} onPress={pickAttach} style={styles.plusBtn}>
+            <Ionicons name="add" size={26} color={colors.text} />
+          </Pressable>
+          {modelName ? (
+            <Pressable
+              accessibilityRole="button" accessibilityLabel={modelName} onPress={onModelPress}
+              style={[styles.modelChip, { backgroundColor: colors.surface2 }]}
+            >
+              <Ionicons name="cube-outline" size={14} color={colors.textMuted} />
+              <Text numberOfLines={1} style={[styles.modelChipText, { color: colors.text }]}>{modelName}</Text>
+              <Ionicons name="chevron-down" size={13} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
+          <View style={{ flex: 1 }} />
           {processing ? (
             <Pressable accessibilityRole="button" accessibilityLabel={t('stop')} onPress={() => { tap(); onStop(); }} style={[styles.sendBtn, { backgroundColor: colors.text }]}>
               <Ionicons name="square" size={15} color={colors.bg} />
@@ -215,9 +224,11 @@ const styles = StyleSheet.create({
   thumbX: { position: 'absolute', top: -6, right: -6, width: 21, height: 21, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   skillRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   skillChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 12, minHeight: 32 },
-  barRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  plusBtn: { width: 50, height: 50, borderRadius: 25, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 1 },
-  pill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, borderWidth: 1, borderRadius: 27, paddingLeft: 19, paddingRight: 6, paddingVertical: 6, minHeight: 54 },
-  input: { flex: 1, fontSize: 16, lineHeight: 21, maxHeight: 118, paddingTop: 10, paddingBottom: 10, outlineWidth: 0 },
+  card: { marginHorizontal: spacing.lg, borderWidth: 1, borderRadius: 26, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
+  plusBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  modelChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, paddingHorizontal: 11, minHeight: 36, maxWidth: 180 },
+  modelChipText: { fontSize: 12.5, fontWeight: '600', fontFamily: 'monospace' },
+  input: { fontSize: 16, lineHeight: 22, maxHeight: 118, paddingTop: 10, paddingBottom: 4, outlineWidth: 0 },
   sendBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });

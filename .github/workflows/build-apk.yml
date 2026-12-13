@@ -9,9 +9,11 @@ on:
 permissions:
   contents: write
 
+# cancel-in-progress: false — builds de APK sao longos (15-20 min); um push
+# novo apenas enfileira apos o atual, sem cancelar o que ja esta rodando.
 concurrency:
   group: build-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -119,18 +121,33 @@ jobs:
           print('signingConfig.release ligado')
           PY
 
-      # Apenas arm64-v8a (única ABI alvo): APK menor e sem libs de outras archs.
-      - name: Restrict native libs to arm64-v8a
+      # Apenas arm64-v8a (única ABI alvo). abiFilters sozinho nao filtra as
+      # .so pre-compiladas do RN/Expo; splits.abi e o mecanismo canonico que
+      # gera somente app-arm64-v8a-release.apk (sem universal).
+      - name: Restrict native libs to arm64-v8a (splits.abi)
         run: |
           python3 - <<'PY'
           path = 'android/app/build.gradle'
           src = open(path).read()
-          marker = 'defaultConfig {'
-          assert marker in src, 'defaultConfig não encontrado no build.gradle gerado'
-          if 'abiFilters' not in src:
-              src = src.replace(marker, marker + '\n        ndk { abiFilters "arm64-v8a" }', 1)
-              open(path, 'w').write(src)
-          print('abiFilters arm64-v8a ligado')
+          ns = src.index('namespace')
+          dc = src.index('defaultConfig {', ns)
+          line_end = src.index('\n', dc)
+          if 'abiFilters' not in src[dc:dc + 400]:
+              src = src[:line_end + 1] + '        ndk { abiFilters "arm64-v8a" }\n' + src[line_end + 1:]
+          splits = '''    splits {
+              abi {
+                  enable true
+                  reset()
+                  include "arm64-v8a"
+                  universalApk false
+              }
+          }
+          '''
+          if 'splits {' not in src:
+              assert '    packagingOptions {' in src, 'packagingOptions não encontrado'
+              src = src.replace('    packagingOptions {', splits + '    packagingOptions {', 1)
+          open(path, 'w').write(src)
+          print('splits.abi arm64-v8a + abiFilters ligados')
           PY
 
       - name: Build APK (release, arm64-v8a)

@@ -143,3 +143,21 @@ export function fileChanges(tools: ToolLike[]): FileChange[] {
   }
   return [...map.values()];
 }
+
+
+export interface ViewerLine { no: number | null; t: DiffLine['t']; s: string }
+
+/** Linhas do visualizador: filtra separadores de hunk virando cabecalho e
+ *  numera as linhas de conteudo em ordem de exibicao. */
+export function viewerLines(change: FileChange): ViewerLine[] {
+  let no = 0;
+  return change.diff.map((l) => (l.t === '@' ? { no: null, t: l.t, s: l.s } : { no: ++no, t: l.t, s: l.s }));
+}
+
+/** Texto puro (copiar/compartilhar): arquivo novo/reescrito vira o conteudo
+ *  integral; edicoes viram o diff unificado legivel. */
+export function fileContentText(change: FileChange): string {
+  const allAdded = change.diff.every((l) => l.t === '+' || l.t === '@');
+  if (allAdded) return change.diff.filter((l) => l.t === '+').map((l) => l.s).join('\n');
+  return change.diff.map((l) => (l.t === '@' ? '' : `${l.t}${l.s}`)).join('\n');
+}

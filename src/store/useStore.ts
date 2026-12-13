@@ -8,6 +8,7 @@ import { checkHealth, GatewayConnection, newDeviceId } from '../lib/connection';
 import { vaultDelete, vaultGet, vaultSet, META_KEY, tokenKey } from '../lib/secure';
 import { gatewayBase, routeSelectionFor, type ModelRouteLike, type ServerEvent } from '../lib/protocol';
 import { initialChatState, reduceChat, type ChatState, type ToolEntry } from '../lib/reducer';
+import type { FileChange } from '../lib/diff';
 import { demoReplyEvents, seedDemoState } from '../lib/demo';
 import type { Lang } from '../i18n';
 import { translate } from '../i18n';
@@ -77,6 +78,7 @@ interface StoreState {
   demo: boolean;
   chat: ChatState;
   selectedTool: ToolEntry | null;
+  selectedFile: (FileChange & { toolName: string }) | null;
   savedSessions: Record<string, boolean>;
 
   hydrate: () => Promise<void>;
@@ -94,6 +96,7 @@ interface StoreState {
   applyEvent: (ev: ServerEvent) => void;
   sendUserText: (text: string, attachments?: Attachment[], activeSkill?: string | null) => void;
   setSelectedTool: (t: ToolEntry | null) => void;
+  setSelectedFile: (f: (FileChange & { toolName: string }) | null) => void;
   stopTurn: () => void;
   cancelQueue: () => void;
   setModel: (model: string) => void;
@@ -174,9 +177,10 @@ export const useStore = create<StoreState>((set, get) => {
 
   return {
     hydrated: false, onboarded: false, themeMode: 'system', lang: 'pt', notificationsEnabled: false,
-    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, savedSessions: {},
+    deviceId: 'pending', computers: [], activeComputerId: null, recentDirs: [], demo: false, chat: initialChatState(), selectedTool: null, selectedFile: null, savedSessions: {},
 
     setSelectedTool: (t) => set({ selectedTool: t }),
+    setSelectedFile: (f) => set({ selectedFile: f }),
 
     hydrate: async () => {
       const raw = await vaultGet(META_KEY);

@@ -1,4 +1,4 @@
-import { fileChanges, replacementHunk } from '../diff';
+import { fileChanges, fileContentText, replacementHunk, viewerLines } from '../diff';
 import { parseInline, parseMarkdown, tokenizeCode } from '../markdown';
 
 describe('replacementHunk', () => {
@@ -64,5 +64,34 @@ describe('tokenizeCode', () => {
     expect(kinds.has('string')).toBe(true);
     expect(kinds.has('number')).toBe(true);
     expect(kinds.has('comment')).toBe(true);
+  });
+});
+
+describe('viewerLines/fileContentText', () => {
+  it('arquivo criado: conteudo integral sem + e linhas numeradas', () => {
+    const [c] = fileChanges([{ name: 'write', status: 'done', input: { file_path: 'novo.ts', content: 'l1\nl2' }, output: 'created new file' }]);
+    expect(fileContentText(c)).toBe('l1\nl2');
+    expect(viewerLines(c).map((l) => l.no)).toEqual([1, 2]);
+  });
+  it('edicao: diff legivel com cabecalho de hunk', () => {
+    const [c] = fileChanges([{ name: 'edit', status: 'done', input: { file_path: 'x.ts', old_string: 'a\nb', new_string: 'a\nc' }, output: 'ok' }]);
+    const text = fileContentText(c);
+    expect(text).toContain('-b');
+    expect(text).toContain('+c');
+    expect(viewerLines(c).some((l) => l.t === '@')).toBe(false);
+  });
+});
+
+describe('viewerLines/fileContentText', () => {
+  it('arquivo criado: conteudo integral sem + e linhas numeradas', () => {
+    const [c] = fileChanges([{ name: 'write', status: 'done', input: { file_path: 'novo.ts', content: 'l1\nl2' }, output: 'created new file' }]);
+    expect(fileContentText(c)).toBe('l1\nl2');
+    expect(viewerLines(c).map((l) => l.no)).toEqual([1, 2]);
+  });
+  it('edicao: diff legivel', () => {
+    const [c] = fileChanges([{ name: 'edit', status: 'done', input: { file_path: 'x.ts', old_string: 'a\nb', new_string: 'a\nc' }, output: 'ok' }]);
+    const text = fileContentText(c);
+    expect(text).toContain('-b');
+    expect(text).toContain('+c');
   });
 });

@@ -10,15 +10,14 @@ import { Composer } from '../src/components/Composer';
 import { OptionsDialog, PromptDialog, type DialogOption } from '../src/components/Dialogs';
 import { SLASH_COMMANDS, slashById } from '../src/lib/slash';
 import { MarkdownView } from '../src/components/MarkdownView';
-import { ToolCard } from '../src/components/ToolCard';
+import { ToolGroup } from '../src/components/ToolCard';
 import { RenameDialog } from '../src/components/RenameDialog';
 import { BotBlob } from '../src/components/Blob';
 import { useTheme } from '../src/theme/useTheme';
 import { radius, spacing, typography } from '../src/theme/tokens';
 import { useT } from '../src/i18n/useT';
 import { useStore } from '../src/store/useStore';
-import { fileChanges } from '../src/lib/diff';
-import { fmtTokens, friendlySessionName, type AssistantEntry, type TranscriptEntry } from '../src/lib/reducer';
+import { fmtTokens, friendlySessionName, type AssistantEntry, type TranscriptEntry, type ToolEntry, type EntryPart } from '../src/lib/reducer';
 
 function StreamingDots() {
   const { colors } = useTheme();
@@ -59,11 +58,27 @@ function entrySearchText(e: TranscriptEntry): string {
   return `${e.text} ${e.reasoning} ${tools}`;
 }
 
+type PartGroup =
+  | { kind: 'text'; text: string; key: string }
+  | { kind: 'tools'; tools: ToolEntry[]; key: string };
+
+function groupParts(parts: EntryPart[]): PartGroup[] {
+  const out: PartGroup[] = [];
+  for (const part of parts) {
+    if (part.kind === 'text') {
+      out.push({ kind: 'text', text: part.text, key: `t-${out.length}` });
+    } else {
+      const last = out[out.length - 1];
+      if (last && last.kind === 'tools') last.tools.push(part.tool);
+      else out.push({ kind: 'tools', tools: [part.tool], key: `g-${part.tool.id}` });
+    }
+  }
+  return out;
+}
+
 function EntryView({ entry }: { entry: TranscriptEntry }) {
   const { colors } = useTheme();
   const t = useT();
-  const setSelectedTool = useStore((s) => s.setSelectedTool);
-  const router = useRouter();
 
   if (entry.role === 'system' && entry.runtime) {
     return (
@@ -109,34 +124,15 @@ function EntryView({ entry }: { entry: TranscriptEntry }) {
     );
   }
 
-  // assistant
-  const changes = fileChanges(entry.tools.filter((tl) => tl.status === 'done'));
-  const added = changes.reduce((a, c) => a + c.added, 0);
-  const removed = changes.reduce((a, c) => a + c.removed, 0);
-  const firstTool = entry.tools.find((tl) => fileChanges([tl]).length);
+  // assistant: texto limpo (sem bolha) + ferramentas agrupadas recolhíveis
   return (
     <View style={styles.assistantWrap}>
-      <View style={[styles.assistantBubble, { backgroundColor: colors.bubbleAssistant }]}>
-        <Reasoning entry={entry} />
-        {entry.parts.map((part, i) => part.kind === 'text'
-          ? <MarkdownView key={i} text={part.text} compact={false} />
-          : <ToolCard key={part.tool.id} tool={part.tool} />)}
-        {entry.streaming ? (
-          <View style={styles.cursorRow}><StreamingDots /></View>
-        ) : null}
-      </View>
-      {changes.length && !entry.streaming ? (
-        <Pressable
-          accessibilityRole="button" accessibilityLabel={t('filesChanged')}
-          onPress={() => { if (firstTool) { setSelectedTool(firstTool); router.push('/tool'); } }}
-          style={[styles.filesChip, { backgroundColor: colors.surface2 }]}
-        >
-          <Ionicons name="git-branch-outline" size={15} color={colors.accent} />
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 13 }}>{changes.length} {changes.length === 1 ? t('fileChanged') : t('filesChanged')}</Text>
-          <Text style={{ color: colors.success, fontWeight: '700', fontSize: 12.5 }}>+{added}</Text>
-          <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12.5 }}>−{removed}</Text>
-          <Ionicons name="chevron-forward" size={14} color={colors.textFaint} />
-        </Pressable>
+      <Reasoning entry={entry} />
+      {groupParts(entry.parts).map((g) => (g.kind === 'text'
+        ? <MarkdownView key={g.key} text={g.text} compact={false} />
+        : <ToolGroup key={g.key} tools={g.tools} />))}
+      {entry.streaming ? (
+        <View style={styles.cursorRow}><StreamingDots /></View>
       ) : null}
     </View>
   );
@@ -177,6 +173,8 @@ export default function ChatScreen() {
   const lang = useStore((s) => s.lang);
 
   const listRef = useRef<FlashListRef<TranscriptEntry>>(null);
+  const nearBottomRef = useRef(true);
+  const [showScrollDown, setShowScrollDown] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
   const [options, setOptions] = useState<{ title: string; options: DialogOption[]; onSelect: (v: string) => void } | null>(null);
@@ -190,7 +188,7 @@ export default function ChatScreen() {
   const statusText = chat.processing ? (chat.status || t('working')) : chat.phase === 'connected' || demo ? '' : null;
 
   useEffect(() => {
-    listRef.current?.scrollToEnd({ animated: true });
+    if (nearBottomRef.current) listRef.current?.scrollToEnd({ animated: true });
   }, [chat.entries.length]);
 
   const lastTextLen = useMemo(() => {
@@ -198,7 +196,7 @@ export default function ChatScreen() {
     return last?.role === 'assistant' ? last.text.length : 0;
   }, [chat.entries]);
   useEffect(() => {
-    if (lastTextLen > 0) listRef.current?.scrollToEnd({ animated: false });
+    if (lastTextLen > 0 && nearBottomRef.current) listRef.current?.scrollToEnd({ animated: false });
   }, [lastTextLen]);
 
   const visibleEntries = useMemo(() => {
@@ -449,8 +447,25 @@ export default function ChatScreen() {
           }
           renderItem={({ item }) => <EntryViewMemo entry={item} />}
           contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={(ev) => {
+            const n = ev.nativeEvent;
+            const dist = n.contentSize.height - (n.contentOffset.y + n.layoutMeasurement.height);
+            nearBottomRef.current = dist < 300;
+            setShowScrollDown(dist > 400);
+          }}
         />
       )}
+
+      {showScrollDown ? (
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={t('scrollToBottom')}
+          onPress={() => { nearBottomRef.current = true; setShowScrollDown(false); listRef.current?.scrollToEnd({ animated: true }); }}
+          style={[styles.scrollDown, { backgroundColor: colors.bgElevated, borderColor: colors.border, shadowColor: colors.shadow }]}
+        >
+          <Ionicons name="arrow-down" size={20} color={colors.text} />
+        </Pressable>
+      ) : null}
 
       {chat.processing ? (
         <View style={styles.statusBar}>
@@ -466,6 +481,7 @@ export default function ChatScreen() {
           agentName={chat.agents.find((a) => a.session_id === chat.sessionId)?.friendly_name || friendlySessionName(chat.sessionId) || 'jcode'}
           onSend={(text, attachments, activeSkill) => sendUserText(text, attachments, activeSkill)}
           onStop={stopTurn} onShellCommand={(cmd) => runShell(cmd)} onSlashCommand={handleSlashCommand}
+          modelName={chat.model} onModelPress={() => router.push('/models')}
         />
       </View>
 
@@ -547,12 +563,13 @@ const styles = StyleSheet.create({
   assistantWrap: { alignItems: 'flex-start', gap: spacing.sm, maxWidth: '100%' },
   assistantBubble: { maxWidth: '94%', borderRadius: 26, borderBottomLeftRadius: 10, paddingHorizontal: 16, paddingVertical: 13, gap: spacing.md },
   reasoning: { gap: spacing.sm, paddingBottom: 2 },
-  reasoningHead: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 34 },
+  reasoningHead: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44 },
   filesChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 13, minHeight: 40, flexWrap: 'wrap' },
   dots: { flexDirection: 'row', gap: 4, alignItems: 'center' },
   dot: { width: 7, height: 7, borderRadius: 4 },
   cursorRow: { paddingTop: 1 },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  scrollDown: { position: 'absolute', right: 16, bottom: 128, width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', zIndex: 20, elevation: 8, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10 },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 48 },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
   sheet: { maxHeight: '86%', borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
