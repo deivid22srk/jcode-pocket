@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
-  chipRow: { gap: spacing.sm, paddingRight: spacing.md, alignItems: 'center' },
+  chipRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
   loginRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   providersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, minHeight: 38 },
   modelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
