@@ -55,7 +55,7 @@ export default function SettingsScreen() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={[typography.title, { color: colors.text }]}>{t('settings')}</Text>
-        {demo ? <Banner icon="flask-outline" tone="info" text={t('demoBanner')} /> : null}
+        {demo ? <Banner icon="flask-outline" tone="info" compact text={t('demoBanner')} /> : null}
 
         <SectionTitle>{t('computer')}</SectionTitle>
         {computers.map((c) => {
@@ -87,7 +87,7 @@ export default function SettingsScreen() {
           <View style={[styles.pcIcon, { backgroundColor: colors.surface2 }]}><Ionicons name="server-outline" size={20} color={colors.text} /></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15 }]}>{t('addProvider')}</Text>
-            <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>{t('providerKeyHint').split('.')[0]}.</Text>
+            <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>{lang === 'pt' ? 'Salva apenas no servidor' : 'Stored only on the server'}</Text>
           </View>
           <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
         </Pressable>
@@ -108,7 +108,7 @@ export default function SettingsScreen() {
 
         <SectionTitle>{t('notifications')}</SectionTitle>
         <Card>
-          <SwitchRow icon="notifications-outline" title={t('notifications')} hint="Local, com o app conectado (sem push remoto no Android)."
+          <SwitchRow icon="notifications-outline" hint="Local, com o app conectado (sem push remoto no Android)."
             value={notificationsEnabled} onValueChange={(v) => void toggleNotifications(v)} />
         </Card>
 
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pcRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
   pcMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minWidth: 0 },
-  pcIcon: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pcIcon: { width: 48, height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   aboutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

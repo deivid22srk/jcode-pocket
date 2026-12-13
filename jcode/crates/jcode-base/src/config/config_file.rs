@@ -148,6 +148,26 @@ impl Config {
         cfg.save()
     }
 
+    /// PocketCode fork: persist the gateway section (enabled + optional
+    /// port/bind) for the one-command `jcode serve --port/--bind` mode.
+    /// Returns the effective (port, bind_addr) after the update.
+    pub fn set_gateway_config(
+        port: Option<u16>,
+        bind: Option<String>,
+    ) -> anyhow::Result<(u16, String)> {
+        let mut cfg = Self::load_for_update()?;
+        cfg.gateway.enabled = true;
+        if let Some(p) = port {
+            cfg.gateway.port = p;
+        }
+        if let Some(b) = bind {
+            cfg.gateway.bind_addr = b;
+        }
+        let effective = (cfg.gateway.port, cfg.gateway.bind_addr.clone());
+        cfg.save()?;
+        Ok(effective)
+    }
+
     /// Persist the Anthropic cache duration for clients and the shared daemon.
     pub fn set_anthropic_cache_ttl_1h(enabled: bool) -> anyhow::Result<()> {
         let mut cfg = Self::load_for_update()?;

@@ -96,12 +96,12 @@ export default function ProvidersScreen() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[typography.title, { color: colors.text, fontSize: 23 }]}>{t('providers')}</Text>
-          <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>{t('addProvider')}</Text>
+          <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>{t('providersSubtitle')}</Text>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {demo ? <Banner icon="flask-outline" tone="info" text={t('demoBanner')} /> : null}
+        {demo ? <Banner icon="flask-outline" tone="info" compact text={t('demoBanner')} /> : null}
 
         {providerResult ? (
           <View style={[styles.successCard, { backgroundColor: colors.surface2 }]}>
@@ -118,11 +118,11 @@ export default function ProvidersScreen() {
         ) : null}
 
         <SectionTitle>{t('presets')}</SectionTitle>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presetRow}>
+        <View style={styles.presetRow}>
           {PROVIDER_PRESETS.map((p) => (
             <Chip key={p.id} label={p.label} selected={presetId === p.id} colors={colors} onPress={() => applyPreset(p.id)} />
           ))}
-        </ScrollView>
+        </View>
         {presetId ? (
           <Text style={[typography.caption, { color: colors.textFaint }]}>
             {PROVIDER_PRESETS.find((p) => p.id === presetId)?.hint}
@@ -168,11 +168,6 @@ export default function ProvidersScreen() {
         <SectionTitle>{t('previewToml')}</SectionTitle>
         <Text style={[styles.preview, { backgroundColor: colors.codeBg, color: '#DCE4EC' }]}>{providerTomlPreview(form)}</Text>
 
-        <PrimaryButton
-          title={t('saveProvider')} icon="server-outline" loading={submitting && !providerResult}
-          disabled={submitting && !providerResult} onPress={submit}
-        />
-
         <SectionTitle>{t('currentProviders')}</SectionTitle>
         {configuredGroups.length ? configuredGroups.map((g) => {
           const inUse = g.models.includes(chat.model ?? '');
@@ -195,6 +190,13 @@ export default function ProvidersScreen() {
         )}
         <View style={{ height: spacing.xl }} />
       </ScrollView>
+
+      <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.bg }]}>
+        <PrimaryButton
+          title={t('saveProvider')} icon="server-outline" loading={submitting && !providerResult}
+          disabled={submitting && !providerResult} onPress={submit} style={{ minHeight: 52 }}
+        />
+      </View>
     </SafeAreaView>
   );
 }
@@ -202,14 +204,15 @@ export default function ProvidersScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  circleBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  circleBtn: { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
-  presetRow: { gap: spacing.sm, paddingRight: spacing.md },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   toggles: { borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, marginTop: spacing.md },
   preview: { fontFamily: monoFont, fontSize: 12.5, lineHeight: 18, borderRadius: radius.lg, padding: spacing.lg, overflow: 'hidden' },
   successCard: { flexDirection: 'row', gap: spacing.md, borderRadius: radius.xl, padding: spacing.lg },
   successActions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
-  rowIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   monoMuted: { fontFamily: monoFont, fontSize: 12 },
 });

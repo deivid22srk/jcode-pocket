@@ -18,6 +18,7 @@ export default function SessionsScreen() {
   const router = useRouter();
   const chat = useStore((s) => s.chat);
   const demo = useStore((s) => s.demo);
+  const lang = useStore((s) => s.lang);
   const recentDirs = useStore((s) => s.recentDirs);
   const switchSession = useStore((s) => s.switchSession);
   const renameCurrentSession = useStore((s) => s.renameCurrentSession);
@@ -45,7 +46,7 @@ export default function SessionsScreen() {
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={[typography.title, { color: colors.text }]}>{t('sessions')}</Text>
-        {demo ? <Banner icon="flask-outline" tone="info" text={t('demoBanner')} /> : null}
+        {demo ? <Banner icon="flask-outline" tone="info" compact text={t('demoBanner')} /> : null}
         {offline ? (
           <Banner icon="cloud-offline-outline" tone="warn" text={`${t('offline')} · ${t('reconnecting')}`} />
         ) : null}
@@ -61,6 +62,9 @@ export default function SessionsScreen() {
 
         <SectionTitle>{t('newChat')}</SectionTitle>
         <LabeledField label={t('workingDir')} value={dir} onChangeText={setDir} autoCapitalize="none" autoCorrect={false} placeholder={chat.workingDir ?? '/home/voce/projeto'} />
+        {dir.trim() && !dir.trim().startsWith('/') ? (
+          <Text style={[typography.caption, { color: colors.danger }]}>{lang === 'pt' ? 'Use um caminho absoluto (começando com /).' : 'Use an absolute path (starting with /).'}</Text>
+        ) : null}
         {recentDirs.length ? (
           <View style={styles.row}>
             {recentDirs.map((d) => <Chip key={d} label={d.split('/').filter(Boolean).pop() ?? d} icon="folder-outline" selected={dir === d} colors={colors} onPress={() => setDir(d)} />)}
@@ -73,12 +77,12 @@ export default function SessionsScreen() {
           const title = chat.sessionTitles[sid] || friendlySessionName(sid);
           const isCurrent = sid === chat.sessionId;
           return (
-            <View key={sid} style={[styles.rowCard, { borderBottomColor: colors.border, backgroundColor: isCurrent ? colors.surface : 'transparent' }]}>
+            <View key={sid} style={[styles.rowCard, { borderBottomColor: colors.border }, styles.rowCardInner]}>
               <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={() => open(sid)} style={styles.rowMain}>
                 <BotBlob name={title} size={50} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontSize: 15, fontWeight: '600' }]}>{title}</Text>
-                  <Text numberOfLines={1} style={[typography.caption, { color: colors.textFaint, fontFamily: 'monospace' }]}>{sid}</Text>
+                  <Text numberOfLines={1} style={[typography.caption, { color: colors.textFaint, fontFamily: 'monospace' }]}>{friendlySessionName(sid)}</Text>
                 </View>
               </Pressable>
               {isCurrent ? <Chip label={t('current')} selected colors={colors} /> : null}
@@ -110,6 +114,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 10 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 13, paddingHorizontal: spacing.sm, minHeight: 74 },
+  rowCardInner: { borderBottomWidth: 0 },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minWidth: 0 },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

@@ -34,20 +34,18 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   return (
     <View style={[styles.codeBox, { backgroundColor: colors.codeBg, borderColor: colors.border }]}>
       <View style={styles.codeHead}>
-        <Text style={[styles.lang, { color: colors.textFaint }]}>{lang || 'code'}</Text>
+        <Text style={[styles.lang, { color: '#9AA3B2' }]}>{lang || 'code'}</Text>
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('copy')} style={styles.copyBtn}
           onPress={() => { void Clipboard.setStringAsync(code); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
         >
-          <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={15} color={colors.textMuted} />
-          <Text style={[styles.copyTxt, { color: colors.textMuted }]}>{copied ? t('copied') : t('copy')}</Text>
+          <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={15} color="#B8BDC7" />
+          <Text style={[styles.copyTxt, { color: '#B8BDC7' }]}>{copied ? t('copied') : t('copy')}</Text>
         </Pressable>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <Text style={styles.codeText}>
-          {tokens.map((tok, i) => <Text key={i} style={{ color: colorFor(tok.kind) }}>{tok.text}</Text>)}
-        </Text>
-      </ScrollView>
+      <Text style={styles.codeText}>
+        {tokens.map((tok, i) => <Text key={i} style={{ color: colorFor(tok.kind) }}>{tok.text}</Text>)}
+      </Text>
     </View>
   );
 }
@@ -104,7 +102,7 @@ const styles = StyleSheet.create({
   lang: { fontFamily: monoFont, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.6 },
   copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 6 },
   copyTxt: { fontSize: 12.5, fontWeight: '600' },
-  codeText: { fontFamily: monoFont, fontSize: 13, lineHeight: 19, padding: spacing.md, paddingTop: spacing.sm },
+  codeText: { fontFamily: monoFont, fontSize: 13, lineHeight: 19, padding: spacing.md, paddingTop: spacing.sm, flexShrink: 1, flexWrap: 'wrap' },
   hr: { height: 1, marginVertical: 4 },
   quote: { borderLeftWidth: 3, paddingLeft: spacing.md },
   listRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },

@@ -198,6 +198,20 @@ pub(crate) enum Command {
         /// `mount-cloud-fabian`. Unsafe characters are normalized before use.
         #[arg(long)]
         server_name: Option<String>,
+
+        /// PocketCode one-command mode: gateway port (persisted to config;
+        /// e.g. `JCODE_PASSWORD=secret jcode serve --port 7643`)
+        #[arg(long)]
+        port: Option<u16>,
+
+        /// PocketCode one-command mode: gateway bind address (persisted)
+        #[arg(long)]
+        bind: Option<String>,
+
+        /// PocketCode pairing password (sets JCODE_PASSWORD for this process;
+        /// prefer the env var so the value stays out of shell history)
+        #[arg(long)]
+        password: Option<String>,
     },
 
     /// Run as an Agent Client Protocol (ACP) adapter backed by the Jcode daemon

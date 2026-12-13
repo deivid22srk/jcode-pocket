@@ -45,6 +45,23 @@ fn validate_serverless_context_guard(required: bool, serverless: bool) -> Result
     Ok(())
 }
 
+/// PocketCode one-command `jcode serve --port/--bind/--password`: sets
+/// JCODE_PASSWORD for this process and persists the gateway section so the
+/// foreground server below listens where the app expects. Returns the
+/// effective (port, bind) for display. Only called when at least one of the
+/// PocketCode options was passed explicitly, so internal daemon spawns
+/// (`serve --temporary-server ...`) are untouched.
+fn apply_pocketcode_serve_options(
+    port: Option<u16>,
+    bind: Option<String>,
+    password: Option<String>,
+) -> Result<(u16, String)> {
+    if let Some(pw) = password.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+        crate::env::set_var("JCODE_PASSWORD", pw);
+    }
+    crate::config::Config::set_gateway_config(port, bind)
+}
+
 pub(crate) async fn run_main(mut args: Args) -> Result<()> {
     #[cfg(unix)]
     if let Some(Command::ApiBridge {
@@ -290,7 +307,29 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
             owner_pid,
             temp_idle_timeout_secs,
             server_name,
+            port,
+            bind,
+            password,
         }) => {
+            // PocketCode one-command mode (`jcode serve --port 7643`): persist
+            // the gateway and announce how to pair. Internal spawns pass none
+            // of these options and keep the upstream behavior.
+            let pocketcode_mode = port.is_some() || bind.is_some() || password.is_some();
+            if pocketcode_mode {
+                let (eff_port, eff_bind) =
+                    apply_pocketcode_serve_options(port, bind, password)?;
+                let host = commands::resolve_connect_host(&eff_bind);
+                let has_password = crate::env::var("JCODE_PASSWORD")
+                    .map(|v| !v.trim().is_empty())
+                    .unwrap_or(false);
+                println!("\njcode gateway (PocketCode): ws://{host}:{eff_port}/ws");
+                if has_password {
+                    println!("Pareamento: use o valor de JCODE_PASSWORD como código no app (o valor não é exibido).");
+                } else {
+                    println!("Pareamento: rode `jcode pair` e use o código de 6 dígitos no app.");
+                }
+                println!("Ctrl+C para parar.");
+            }
             let serve_start = Instant::now();
             crate::env::set_var("JCODE_NON_INTERACTIVE", "1");
             if temporary_server {
@@ -316,6 +355,9 @@ pub(crate) async fn run_main(mut args: Args) -> Result<()> {
                 serve_start.elapsed().as_millis()
             ));
             server.run().await?;
+            if pocketcode_mode {
+                println!("\nServidor parado.");
+            }
         }
         Some(Command::Acp) => {
             acp::run_acp_command(

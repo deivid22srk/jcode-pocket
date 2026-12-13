@@ -27,7 +27,7 @@ export function BotBlob({ name = '?', size = 48, color, variant }: {
   const v = variant ?? ([...name].reduce((a, ch) => a + ch.charCodeAt(0), 0) % PATHS.length);
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={name}>
-      <Path d={PATHS[v]} fill={fill} />
+      <Path d={PATHS[v]} fill={fill} stroke={isDark ? 'rgba(255,255,255,0.28)' : 'none'} strokeWidth={isDark ? 2 : 0} />
       <Ellipse cx="38" cy="44" rx="6" ry="10" fill="#FFFFFF" transform="rotate(-18 38 44)" />
       <Ellipse cx="62" cy="42" rx="6" ry="10" fill="#FFFFFF" transform="rotate(-18 62 42)" />
     </Svg>

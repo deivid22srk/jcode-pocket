@@ -5,9 +5,9 @@ import { useGlobalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
-import { Banner, GhostButton, LabeledField, PrimaryButton } from '../src/components/ui';
+import { Banner, GhostButton, LabeledField, PrimaryButton, SectionTitle } from '../src/components/ui';
 import { useTheme } from '../src/theme/useTheme';
-import { radius, spacing, typography } from '../src/theme/tokens';
+import { monoFont, radius, spacing, typography } from '../src/theme/tokens';
 import { useT } from '../src/i18n/useT';
 import { useStore } from '../src/store/useStore';
 import { checkHealth, newDeviceId, pairDevice } from '../src/lib/connection';
@@ -26,16 +26,16 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
   const [port, setPort] = useState(initialPort);
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [errorField, setErrorField] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
 
   const secure = host.trim().toLowerCase().startsWith('https://');
   const cleanHost = host.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const portNum = Number(port) || 7643;
-  const privateNet = secure || isPrivateOrTailnetHost(cleanHost.split(':')[0]);
+  const privateNet = isPrivateOrTailnetHost(cleanHost.split(':')[0]);
 
-  const applyTarget = (h: string, p: number, c: string) => { setHost(h); setPort(String(p)); setCode(c); setError(false); };
+  const applyTarget = (h: string, p: number, c: string) => { setHost(h); setPort(String(p)); setCode(c); setErrorField(null); };
 
   const pasteLink = async () => {
     const clip = await Clipboard.getStringAsync();
@@ -57,13 +57,14 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
     const parsed = parsePairUri(raw);
     setScanning(false);
     if (parsed) applyTarget(parsed.host, parsed.port, parsed.code);
-    else setError(true);
+    else setErrorField('code-expired');
   };
 
   const doPair = async () => {
-    const digits = code.replace(/\D/g, '');
-    if (!cleanHost || digits.length !== 6) { setError(true); return; }
-    setBusy(true); setError(false);
+    const digits = code.trim();
+    if (!cleanHost) { setErrorField('host'); return; }
+    if (digits.length < 6) { setErrorField('code-short'); return; }
+    setBusy(true); setErrorField(null);
     try {
       const base = gatewayBase(cleanHost, portNum, secure);
       const health = await checkHealth(base);
@@ -75,7 +76,7 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
       }, res.token);
       router.replace('/(tabs)');
     } catch {
-      setError(true);
+      setErrorField('code-expired');
     } finally { setBusy(false); }
   };
 
@@ -84,41 +85,63 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('back')} hitSlop={10} onPress={() => router.back()} style={[styles.backBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('back')} hitSlop={10} onPress={() => router.back()} style={[styles.backBtn, { backgroundColor: colors.surface2, borderColor: colors.border }]}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
         <Text style={[typography.title, { color: colors.text }]}>{t('pairComputer')}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[typography.body, { color: colors.textMuted }]}>{t('pairHint')}</Text>
+        <SectionTitle>{`1 · ${t('scanQr')}`}</SectionTitle>
+        <PrimaryButton title={t('scanQr')} icon="camera-outline" onPress={() => void startScan()} style={{ minHeight: 56 }} />
 
-        <View style={[styles.codeBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Ionicons name="qr-code-outline" size={20} color={colors.accent} />
-          <Text style={[typography.bodySmall, { color: colors.textMuted, flex: 1 }]}>jcode://pair?host=…&amp;port=7643&amp;code=######</Text>
+        <SectionTitle>{`2 · ${t('manualPair')}`}</SectionTitle>
+        <View style={[styles.codeBox, { flexDirection: 'column', alignItems: 'flex-start', backgroundColor: colors.codeBg, borderColor: colors.border }]}>
+          <Text style={[typography.caption, { color: '#9AA3B2' }]}>{t('example')}</Text>
+          <Text style={{ fontFamily: monoFont, fontSize: 13, lineHeight: 19, color: '#DCE4EC' }}>
+            {'jcode://pair?host=…&port=7643\n&code=######'}
+          </Text>
         </View>
 
-        <LabeledField label={t('host')} value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false} placeholder="100.x.x.x ou nome.ts.net" keyboardType="url" />
+        <View>
+            <LabeledField label={t('host')} value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false} placeholder="100.x.x.x ou nome.ts.net" keyboardType="url" style={errorField === 'host' ? { borderColor: colors.danger } : undefined} />
+            {errorField === 'host' ? <Text style={[typography.caption, { color: colors.danger, marginTop: 4 }]}>{t('hostRequired')}</Text> : null}
+          </View>
         <View style={styles.row}>
           <View style={{ width: 120 }}>
             <LabeledField label={t('port')} value={port} onChangeText={(v) => setPort(v.replace(/\D/g, '').slice(0, 5))} keyboardType="numeric" />
           </View>
           <View style={{ flex: 1 }}>
-            <LabeledField label={t('code6')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="numeric" placeholder="123456" />
+            <LabeledField label={t('code6')} value={code} onChangeText={(v) => setCode(v.slice(0, 64))} placeholder="123456" style={{ fontSize: 20, letterSpacing: 5, textAlign: 'center', fontFamily: monoFont, height: 56, ...(errorField?.startsWith('code') ? { borderColor: colors.danger } : {}) }} />
           </View>
         </View>
 
-        {error ? <Banner icon="alert-circle-outline" tone="danger" text={t('pairFailed')} /> : null}
-        <Banner icon={privateNet ? 'lock-closed-outline' : 'warning-outline'} tone={privateNet ? 'success' : 'warn'} text={privateNet ? t('secureWarning') : t('insecureWarning')} />
+        {errorField?.startsWith('code') ? (
+          <Text style={[typography.caption, { color: colors.danger }]}>
+            {errorField === 'code-short' ? t('codeIncomplete') : t('codeExpired')}
+          </Text>
+        ) : null}
+        {errorField ? (
+          <View style={styles.errorRow}>
+            <View style={{ flex: 1 }}><Banner icon="alert-circle-outline" tone="danger" text={t('pairFailed')} /></View>
+            <PrimaryButton title={t('retry')} icon="refresh-outline" onPress={() => void doPair()} style={{ minHeight: 48, paddingHorizontal: 16 }} />
+          </View>
+        ) : null}
+        {secure ? (
+          <Banner icon="lock-closed-outline" tone="success" text={t('secureWarning')} />
+        ) : privateNet ? (
+          <Banner icon="warning-outline" tone="warn" text={t('insecureWarning')} />
+        ) : (
+          <Banner icon="warning-outline" tone="danger" text={t('insecurePublic')} />
+        )}
 
-        <GhostButton title={t('scanQr')} icon="camera-outline" onPress={() => void startScan()} />
+        <PrimaryButton title={t('pair')} icon="link-outline" loading={busy} disabled={busy} onPress={() => void doPair()} style={{ minHeight: 56 }} />
         <GhostButton title={t('pastePairLink')} icon="clipboard-outline" onPress={() => void pasteLink()} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('demoExplore')} onPress={demo} style={styles.demoLink}>
+          <Ionicons name="sparkles-outline" size={15} color={colors.textMuted} />
+          <Text style={[typography.caption, { color: colors.textMuted, fontWeight: '600' }]}>{t('demoExplore')}</Text>
+        </Pressable>
       </ScrollView>
-
-      <View style={styles.footer}>
-        <PrimaryButton title={t('pair')} icon="link-outline" loading={busy} disabled={busy} onPress={() => void doPair()} />
-        <GhostButton title={t('demoExplore')} icon="sparkles-outline" onPress={demo} />
-      </View>
 
       <Modal visible={scanning} animationType="slide" onRequestClose={() => setScanning(false)}>
         <View style={{ flex: 1, backgroundColor: '#000' }}>
@@ -141,11 +164,12 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
 const styles = StyleSheet.create({
   root: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.sm },
-  backBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: spacing.lg, gap: spacing.md },
   codeBox: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
-  footer: { padding: spacing.lg, gap: spacing.sm },
+  demoLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48 },
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   scanOverlay: { position: 'absolute', top: 56, left: 20, right: 20, alignItems: 'center', gap: spacing.md },
   scanClose: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
 });

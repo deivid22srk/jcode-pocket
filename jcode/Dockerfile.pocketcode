@@ -1,0 +1,22 @@
+# PocketCode fork do jcode — imagem para Railway e afins.
+# Build context = esta pasta (jcode/). Railway: Root Directory = "jcode",
+# Builder = Dockerfile, Dockerfile Path = "Dockerfile.pocketcode".
+# Variáveis úteis no serviço: JCODE_PASSWORD (senha de pareamento),
+# JCODE_HOME (default /data/.jcode — monte um volume em /data), PORT
+# (o Railway injeta; o CMD abaixo usa ${PORT:-7643}).
+FROM rust:1-bookworm AS build
+WORKDIR /src
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/src/target \
+    cargo build --release --bin jcode
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates libssl3 libstdc++6 curl \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/target/release/jcode /usr/local/bin/jcode
+ENV JCODE_HOME=/data/.jcode
+VOLUME ["/data"]
+EXPOSE 7643
+CMD ["sh", "-c", "jcode serve --port ${PORT:-7643} --bind 0.0.0.0"]

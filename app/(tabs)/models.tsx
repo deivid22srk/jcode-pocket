@@ -26,6 +26,7 @@ export default function ModelsScreen() {
   const t = useT();
   const chat = useStore((s) => s.chat);
   const demo = useStore((s) => s.demo);
+  const lang = useStore((s) => s.lang);
   const setModel = useStore((s) => s.setModel);
   const setRoute = useStore((s) => s.setRoute);
   const setContextCap = useStore((s) => s.setContextCap);
@@ -49,15 +50,14 @@ export default function ModelsScreen() {
             <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>{t('providers')}</Text>
           </Pressable>
         </View>
-        {demo ? <Banner icon="flask-outline" tone="info" text={t('demoBanner')} /> : null}
+        {demo ? <Banner icon="flask-outline" tone="info" compact text={t('demoBanner')} /> : null}
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[typography.overline, { color: colors.textFaint }]}>{t('currentModel')}</Text>
           <Text style={[typography.heading, { color: colors.text, fontFamily: 'monospace' }]}>{chat.model ?? '—'}</Text>
           <View style={styles.row}>
             {chat.provider ? <Chip label={`${t('provider')}: ${chat.provider}`} icon="cloud-outline" colors={colors} /> : null}
-            <Chip label={`${chat.tokens.input + chat.tokens.output} ${t('tokensUsed')}`} icon="speedometer-outline" colors={colors} />
-            {chat.serverVersion ? <Chip label={chat.serverVersion} colors={colors} /> : null}
+            <Chip label={`${(chat.tokens.input + chat.tokens.output).toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US')} ${t('tokensUsed')}`} icon="speedometer-outline" colors={colors} />
           </View>
         </View>
 
@@ -72,21 +72,26 @@ export default function ModelsScreen() {
         </View>
 
         <SectionTitle>{t('reasoningEffort')}</SectionTitle>
-        <View style={styles.row}>
-          {EFFORTS.map((e) => (
-            <Chip key={e} label={e} selected={chat.effort === e} colors={colors} onPress={() => setEffort(e)} />
-          ))}
-        </View>
+        {[EFFORTS.slice(0, 3), EFFORTS.slice(3)].map((row, ri) => (
+          <View key={ri} style={styles.chipRow}>
+            {row.map((e) => (
+              <Chip key={e} label={e} selected={chat.effort === e} colors={colors} onPress={() => setEffort(e)} style={{ flex: 1, justifyContent: 'center', minWidth: 72 }} />
+            ))}
+          </View>
+        ))}
 
         <SectionTitle>{t('contextCap')}</SectionTitle>
-        <View style={styles.row}>
-          {([null, 100000, 200000, 400000, 1000000] as (number | null)[]).map((v) => (
-            <Chip
-              key={String(v)} label={v == null ? '∞' : v >= 1000000 ? '1M' : `${v / 1000}k`}
-              selected={chat.contextCap === v} colors={colors} onPress={() => setContextCap(v)}
-            />
-          ))}
-        </View>
+        {[([null, 100000, 200000] as (number | null)[]), ([400000, 1000000] as (number | null)[])].map((row, ri) => (
+          <View key={ri} style={styles.chipRow}>
+            {row.map((v) => (
+              <Chip
+                key={String(v)} label={v == null ? '∞' : v >= 1000000 ? '1M' : `${v / 1000}k`}
+                selected={chat.contextCap === v} colors={colors} onPress={() => setContextCap(v)}
+                style={{ flex: 1, justifyContent: 'center', minWidth: 72 }}
+              />
+            ))}
+          </View>
+        ))}
 
         <SectionTitle>{t('available')}</SectionTitle>
         {list.length ? list.map((m) => {
@@ -140,8 +145,9 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
+  chipRow: { gap: spacing.sm, paddingRight: spacing.md, alignItems: 'center' },
   loginRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   providersBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, minHeight: 38 },
   modelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
-  modelIcon: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  modelIcon: { width: 48, height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

@@ -8,6 +8,7 @@ import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTim
 import { Banner, Chip } from '../src/components/ui';
 import { Composer } from '../src/components/Composer';
 import { OptionsDialog, PromptDialog, type DialogOption } from '../src/components/Dialogs';
+import { SlashRow } from '../src/components/SlashRow';
 import { SLASH_COMMANDS, slashById } from '../src/lib/slash';
 import { MarkdownView } from '../src/components/MarkdownView';
 import { ToolGroup } from '../src/components/ToolCard';
@@ -177,6 +178,7 @@ export default function ChatScreen() {
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
+  const [sheetQuery, setSheetQuery] = useState('');
   const [options, setOptions] = useState<{ title: string; options: DialogOption[]; onSelect: (v: string) => void } | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; multiline?: boolean; optional?: boolean; onSubmit: (v: string) => void } | null>(null);
   const [showTodos, setShowTodos] = useState(false);
@@ -381,7 +383,11 @@ export default function ChatScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={t('back')} hitSlop={8} onPress={() => router.back()} style={[styles.headCircle, { backgroundColor: colors.surface2 }]}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <View style={[styles.headPill, { backgroundColor: colors.surface2 }]}>
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={title}
+          onPress={() => Alert.alert(title, [chat.model, chat.workingDir].filter(Boolean).join('\n') || title)}
+          style={[styles.headPill, { backgroundColor: colors.surface2 }]}
+        >
           <BotBlob name={title} size={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={[typography.heading, { color: colors.text, fontSize: 15 }]}>{title}</Text>
@@ -389,7 +395,7 @@ export default function ChatScreen() {
               {[chat.model, statusText ?? (demo ? t('demoBanner').split('—')[0] : chat.phase)].filter(Boolean).join(' · ') || 'PocketCode'}
             </Text>
           </View>
-        </View>
+        </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('menu')} hitSlop={8} onPress={menu} style={[styles.headCircle, { backgroundColor: colors.surface2 }]}>
           <Ionicons name="ellipsis-horizontal" size={20} color={colors.text} />
         </Pressable>
@@ -409,7 +415,7 @@ export default function ChatScreen() {
           </Pressable>
         </View>
       ) : null}
-      {demo ? <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}><Banner icon="flask-outline" tone="info" text={t('demoBanner')} /></View> : null}
+      {demo ? <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}><Banner icon="flask-outline" tone="info" compact text={t('demoBanner')} /></View> : null}
       {offline ? (
         <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
           <Banner icon="cloud-offline-outline" tone="warn" text={chat.phase === 'unpaired' ? t('unpaired') : `${t('offline')} · ${t('reconnecting')}`} />
@@ -430,7 +436,13 @@ export default function ChatScreen() {
         </View>
       ) : null}
 
-      {empty ? (
+      {empty && (chat.phase === 'connecting' || chat.phase === 'reconnecting') && !demo ? (
+        <View style={styles.emptyWrap} accessibilityLabel={t('connecting')}>
+          {[0.82, 0.64, 0.74].map((w, i) => (
+            <View key={i} style={[styles.skeletonBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
+          ))}
+        </View>
+      ) : empty ? (
         <View style={styles.emptyWrap}>
           <Text style={[typography.title, { color: colors.text, textAlign: 'center' }]}>{t('welcomeBack')}</Text>
           <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center' }]}>{chat.workingDir ?? ''}</Text>
@@ -439,7 +451,7 @@ export default function ChatScreen() {
         </View>
       ) : (
         <FlashList
-          ref={listRef} data={visibleEntries} keyExtractor={(e) => e.id}
+          ref={listRef} style={{ flex: 1 }} data={visibleEntries} keyExtractor={(e) => e.id}
           ListHeaderComponent={
             <View style={styles.dateRow}>
               <Text style={[typography.caption, { color: colors.textFaint }]}>{t('today')}</Text>
@@ -465,14 +477,6 @@ export default function ChatScreen() {
         >
           <Ionicons name="arrow-down" size={20} color={colors.text} />
         </Pressable>
-      ) : null}
-
-      {chat.processing ? (
-        <View style={styles.statusBar}>
-          <StreamingDots />
-          <Text numberOfLines={1} style={[styles.statusTxt, { color: colors.textMuted }]}>{chat.status || t('working')}</Text>
-          <Text style={[styles.statusTxt, { color: colors.textFaint }]}>{fmtTokens(chat.tokens.input + chat.tokens.output)} {t('tokensUsed')}</Text>
-        </View>
       ) : null}
 
       <View style={[styles.composerWrap, { borderTopColor: colors.border }]}>
@@ -504,31 +508,34 @@ export default function ChatScreen() {
       <Modal visible={showCommands} transparent animationType="fade" onRequestClose={() => setShowCommands(false)}>
         <View style={[styles.sheetBackdrop, { backgroundColor: colors.overlay }]}>
           <View style={[styles.sheet, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
+            <View style={[styles.grabHandle, { backgroundColor: colors.surface3 }]} />
             <View style={styles.sheetHead}>
               <Text style={[typography.heading, { color: colors.text }]}>{t('help')}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('close')} hitSlop={10} onPress={() => setShowCommands(false)}>
                 <Ionicons name="close" size={24} color={colors.text} />
               </Pressable>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {SLASH_COMMANDS.map((d) => {
-                const unavailable = d.kind === 'unavailable';
-                return (
-                  <Pressable
-                    key={d.id} accessibilityRole="button" accessibilityLabel={d.label[lang]}
-                    accessibilityState={{ disabled: unavailable }}
-                    disabled={unavailable}
-                    onPress={() => { setShowCommands(false); handleSlashCommand(d.id); }}
-                    style={[styles.cmdRow, { opacity: unavailable ? 0.45 : 1 }]}
-                  >
-                    <Text style={[styles.cmdName, { color: colors.text }]}>/{d.name}</Text>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontWeight: '600' }}>{d.label[lang]}</Text>
-                      <Text numberOfLines={2} style={{ color: colors.textMuted, fontSize: 12.5 }}>{d.desc[lang]}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
+            <View style={[styles.sheetSearch, { backgroundColor: colors.surface2 }]}>
+              <Ionicons name="search-outline" size={18} color={colors.textFaint} />
+              <TextInput
+                value={sheetQuery} onChangeText={setSheetQuery}
+                placeholder={t('searchSessions')} placeholderTextColor={colors.textFaint}
+                accessibilityLabel={t('searchConversation')}
+                style={[styles.sheetSearchInput, { color: colors.text }]}
+              />
+            </View>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.xl }}>
+              {SLASH_COMMANDS.filter((d) => {
+                const q = sheetQuery.trim().toLowerCase();
+                if (!q) return true;
+                const hay = [d.name, ...(d.aliases ?? []), d.label.pt, d.label.en, d.desc.pt, d.desc.en].join(' ').toLowerCase();
+                return hay.includes(q);
+              }).map((d) => (
+                <SlashRow
+                  key={d.id} def={d} lang={lang} disabled={d.kind === 'unavailable'}
+                  onPress={() => { setShowCommands(false); handleSlashCommand(d.id); }}
+                />
+              ))}
             </ScrollView>
           </View>
         </View>
@@ -543,14 +550,14 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  headCircle: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  headCircle: { width: 48, height: 48, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   headPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 5, minHeight: 50, minWidth: 0 },
   list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.lg },
   dateRow: { alignItems: 'center', paddingVertical: spacing.sm },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   todos: { margin: spacing.lg, marginBottom: 0, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
   todosHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  statusBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: 6 },
+  skeletonBar: { height: 18, borderRadius: 9, alignSelf: 'flex-start' },
   statusTxt: { fontSize: 12.5, fontWeight: '600' },
   composerWrap: { paddingTop: spacing.sm, paddingBottom: spacing.md },
   systemRow: { alignItems: 'center' },
@@ -560,8 +567,8 @@ const styles = StyleSheet.create({
   userImages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   userImg: { width: 120, height: 120, borderRadius: 14 },
   userMeta: { flexDirection: 'row', gap: 4, alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3 },
-  assistantWrap: { alignItems: 'flex-start', gap: spacing.sm, maxWidth: '100%' },
-  assistantBubble: { maxWidth: '94%', borderRadius: 26, borderBottomLeftRadius: 10, paddingHorizontal: 16, paddingVertical: 13, gap: spacing.md },
+  assistantWrap: { gap: spacing.md },
+  assistantBubble: { alignSelf: 'flex-start', maxWidth: '94%', borderRadius: 26, borderBottomLeftRadius: 10, paddingHorizontal: 16, paddingVertical: 13, gap: spacing.md },
   reasoning: { gap: spacing.sm, paddingBottom: 2 },
   reasoningHead: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44 },
   filesChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 13, minHeight: 40, flexWrap: 'wrap' },
@@ -569,11 +576,12 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   cursorRow: { paddingTop: 1 },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
-  scrollDown: { position: 'absolute', right: 16, bottom: 128, width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', zIndex: 20, elevation: 8, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10 },
+  scrollDown: { position: 'absolute', right: 16, bottom: 128, width: 48, height: 48, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', zIndex: 20, elevation: 8, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 10 },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 48 },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
   sheet: { maxHeight: '86%', borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-  cmdRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 52, paddingVertical: 6, paddingHorizontal: spacing.sm, borderRadius: radius.md },
-  cmdName: { fontFamily: 'monospace', fontWeight: '700', fontSize: 13.5, minWidth: 132 },
+  grabHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 12 },
+  sheetSearch: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 48, marginBottom: spacing.sm },
+  sheetSearchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
 });

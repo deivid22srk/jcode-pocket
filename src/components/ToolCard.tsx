@@ -22,7 +22,7 @@ export function DiffLines({ lines, maxLines }: { lines: { t: string; s: string }
   return (
     <View style={[styles.diffBox, { backgroundColor: colors.codeBg, borderColor: colors.border }]}>
       {shown.map((l, i) => (
-        <Text key={i} numberOfLines={1} style={[
+        <Text key={i} style={[
           styles.diffLine,
           l.t === '+' && { backgroundColor: colors.diffAddBg, color: colors.diffAddText },
           l.t === '-' && { backgroundColor: colors.diffDelBg, color: colors.diffDelText },
@@ -142,6 +142,7 @@ export function ToolGroup({ tools }: { tools: ToolEntry[] }) {
           <Ionicons name="hammer-outline" size={17} color={colors.text} />
         </View>
         <Text style={[styles.groupTitle, { color: colors.text }]}>{label}</Text>
+        <Text style={[styles.meta, { color: colors.textFaint }]}>{open ? t('collapse') : t('expand')}</Text>
         {running ? <ActivityIndicator size="small" color={colors.warn} /> : null}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
       </Pressable>
@@ -225,7 +226,7 @@ export function ToolGroup({ tools }: { tools: ToolEntry[] }) {
               <Pressable
                 accessibilityRole="button" accessibilityLabel={`${t('openFile')} ${basename(change.path)}`}
                 onPress={() => openFile(change)}
-                style={({ pressed }) => [styles.openFileRow, { borderTopColor: colors.border, opacity: pressed ? 0.65 : 1 }]}
+                style={({ pressed }) => [styles.openFileRow, { borderTopColor: colors.border, backgroundColor: colors.surface2, opacity: pressed ? 0.65 : 1 }]}
               >
                 <Ionicons name="code-slash-outline" size={17} color={colors.text} />
                 <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14.5, flex: 1 }}>{t('openFile')} {basename(change.path)}</Text>
@@ -245,7 +246,7 @@ const styles = StyleSheet.create({
   groupTitle: { flex: 1, fontSize: 15.5, fontWeight: '600' },
   statusDotSm: { width: 8, height: 8, borderRadius: 4 },
   filePreviewHead: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
-  openFileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm },
+  openFileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 },
   card: { borderRadius: 18, borderWidth: 1, padding: spacing.md, gap: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44 },
   iconBox: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
@@ -258,5 +259,5 @@ const styles = StyleSheet.create({
   mono: { fontFamily: monoFont, fontSize: 12, lineHeight: 17, borderRadius: 8, padding: 8, overflow: 'hidden' },
   diffChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: radius.sm, padding: spacing.sm, minHeight: 40, flexWrap: 'wrap' },
   diffBox: { borderRadius: radius.sm, borderWidth: 1, overflow: 'hidden', paddingVertical: 4 },
-  diffLine: { fontFamily: monoFont, fontSize: 12, lineHeight: 17, paddingHorizontal: spacing.sm },
+  diffLine: { fontFamily: monoFont, fontSize: 12, lineHeight: 17, paddingHorizontal: spacing.sm, flexShrink: 1, flexWrap: 'wrap' },
 });

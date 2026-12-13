@@ -1,0 +1,74 @@
+name: Build jcode binary (fork PocketCode)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jcode/**'
+      - '.github/workflows/build-jcode.yml'
+    tags: ['jcode-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-jcode-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            jcode/target
+          key: cargo-${{ matrix.arch }}-${{ hashFiles('jcode/Cargo.lock') }}
+          restore-keys: cargo-${{ matrix.arch }}-
+
+      - name: Build jcode (release)
+        working-directory: jcode
+        run: cargo build --release --bin jcode
+
+      - name: Package tarball
+        run: |
+          mkdir -p dist
+          cp jcode/target/release/jcode dist/jcode
+          tar -czf "jcode-linux-${{ matrix.arch }}.tar.gz" -C dist jcode
+          sha256sum "jcode-linux-${{ matrix.arch }}.tar.gz" > "sha256sum-${{ matrix.arch }}.txt"
+          ls -lh *.tar.gz
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jcode-linux-${{ matrix.arch }}
+          path: |
+            jcode-linux-${{ matrix.arch }}.tar.gz
+            sha256sum-${{ matrix.arch }}.txt
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release (tags jcode-v*)
+        if: startsWith(github.ref, 'refs/tags/jcode-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            jcode-linux-${{ matrix.arch }}.tar.gz
+            sha256sum-${{ matrix.arch }}.txt

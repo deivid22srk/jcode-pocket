@@ -36,7 +36,7 @@ export async function pairDevice(base: string, code: string, deviceId: string, d
   const r = await fetchJson<PairResponse & { error?: string }>(`${base}/pair`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code: code.replace(/\D/g, ''), device_id: deviceId, device_name: deviceName }),
+    body: JSON.stringify({ code: code.trim(), device_id: deviceId, device_name: deviceName }),
   });
   if (!r.ok || !r.body?.token) {
     const msg = r.body?.error || r.text || `HTTP ${r.status}`;

@@ -54,9 +54,31 @@ funcionando definindo no ambiente do servidor:
 (os helpers `*_client_id()`/`*_client_secret()` do upstream já leem essas
 variáveis antes do fallback.)
 
+### 3. `jcode serve` de um comando só + `JCODE_PASSWORD` como código de pareamento
+
+Objetivo: instalar/rodar/parear sem editar `config.toml` na mão —
+o equivalente ao `JCODE_PASSWORD=123456 opencode serve --port 4097`.
+
+```bash
+JCODE_PASSWORD='uma-senha-forte' jcode serve --port 7643
+```
+
+| Peça | Onde |
+|---|---|
+| Opções `--port`/`--bind`/`--password` no `Serve` existente (sem nova variante — spawns internos `--temporary-server` não passam as opções e ficam intactos) | `src/cli/args.rs` |
+| `apply_pocketcode_serve_options`: define `JCODE_PASSWORD` no processo e persiste `[gateway]` (só quando alguma opção PocketCode é passada); imprime `ws://host:porta/ws` + como parear, **sem** exibir a senha | `src/cli/dispatch.rs` |
+| `Config::set_gateway_config(port, bind)` — read-modify-write via `load_for_update` + `save`, retorna (porta, bind) efetivos | `crates/jcode-base/src/config/config_file.rs` |
+| `validate_code` aceita `JCODE_PASSWORD` (trim) como código persistente, sem consumir códigos únicos nem expirar; teste unitário em `gateway::registry::tests` | `crates/jcode-base/src/gateway/registry.rs` |
+
+No app, o campo de código de pareamento aceita a senha como digitada (texto
+livre até 64 caracteres, enviado sem remover não-dígitos em
+`src/lib/connection.ts`; validação ≥6 caracteres em `app/pair.tsx`).
+Sem `JCODE_PASSWORD`, `jcode pair` (6 dígitos, 5 min) continua funcionando
+exatamente como no upstream.
+
 ### Fora do upstream por design
 
-- Nenhuma alteração de protocolo além dos dois variants acima.
+- Nenhuma alteração de protocolo além dos dois variants de `provider_configure`.
 - Os artefatos de build (`target/`) não são versionados.
 
 ## Build
@@ -65,24 +87,28 @@ variáveis antes do fallback.)
 cd jcode
 cargo build --release --bin jcode
 # binário: target/release/jcode
+
+# Um comando só (foreground, Ctrl+C para) — persiste [gateway] no config:
+JCODE_PASSWORD='uma-senha-forte' ./target/release/jcode serve --port 7643
+
+# Alternativas do upstream (daemon em background / código de 6 dígitos):
 ./target/release/jcode server start   # gateway na porta do config (7643)
 ./target/release/jcode pair           # código/QR para o PocketCode
 ```
 
-## Deploy (ex.: Railway)
+## Instalação rápida (Linux / Termux) e deploy (Railway)
 
-Aponte o serviço para buildar a partir desta pasta `jcode/` (Dockerfile do
-serviço deve rodar `cargo build --release --bin jcode` e executar
-`jcode serve`/entrypoint equivalente ao do deploy atual), defina as env
-vars dos provedores que for usar (ex.: `NVIDIA_API_KEY`) e mantenha
-`JCODE_HOME` num volume persistente (`/data/.jcode`). O `config.toml`
-inicial só precisa do gateway:
-
-```toml
-[gateway]
-enabled = true
-port = 7643
-bind_addr = "0.0.0.0"
-```
+- **Linux:** `scripts/install-jcode.sh` na raiz do repo PocketCode baixa o
+  tarball `jcode-linux-<arch>.tar.gz` da Release mais recente (workflow
+  `build-jcode.yml`, tags `jcode-v*`) para `~/.local/bin` e cai para build
+  do fonte se a release ainda não existir.
+- **Termux:** o binário glibc não roda direto — o instalador imprime o
+  caminho via `proot-distro` (recomendado) ou `--source` (compila no Termux).
+- **Railway:** Root Directory `jcode` + Builder **Dockerfile** com
+  `Dockerfile.pocketcode` (build multi-stage; `CMD` usa `${PORT:-7643}`).
+  Defina `JCODE_PASSWORD` e as env vars dos provedores (ex.:
+  `NVIDIA_API_KEY`) no serviço e monte um volume em `/data`
+  (`JCODE_HOME=/data/.jcode` já vem na imagem). No app: host = domínio
+  público do serviço, porta `443`, código = valor de `JCODE_PASSWORD`.
 
 Depois é só parear pelo PocketCode e adicionar provedores pela interface.

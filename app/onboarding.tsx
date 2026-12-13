@@ -26,14 +26,13 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={styles.blobs} pointerEvents="none">
-        <View style={[styles.blob, { top: 64, left: 18 }]}><DecoBlob size={82} color="#12B981" variant={0} eyes /></View>
-        <View style={[styles.blob, { top: 132, right: 26 }]}><DecoBlob size={72} color="#FF8A00" variant={2} eyes /></View>
-        <View style={[styles.blob, { bottom: 252, left: 14 }]}><DecoBlob size={76} color="#FF3B7A" variant={1} eyes /></View>
-        <View style={[styles.blob, { bottom: 214, right: 20 }]}><DecoBlob size={66} color="#2E7CF6" variant={3} eyes /></View>
+        <View style={[styles.blob, { top: 40, left: -34 }]}><DecoBlob size={82} color="#12B981" variant={0} eyes /></View>
+        <View style={[styles.blob, { top: 110, right: -26 }]}><DecoBlob size={72} color="#FF8A00" variant={2} eyes /></View>
+        <View style={[styles.blob, { bottom: 120, left: -30 }]}><DecoBlob size={72} color="#FF3B7A" variant={1} eyes /></View>
+        <View style={[styles.blob, { bottom: 84, right: -24 }]}><DecoBlob size={64} color="#2E7CF6" variant={3} eyes /></View>
       </View>
 
       <View style={styles.content}>
-        <View style={{ flex: 1 }} />
         <Text style={[typography.display, { color: colors.text, textAlign: 'center', fontSize: 42, lineHeight: 48 }]}>PocketCode</Text>
         <Text style={[styles.subtitle, { color: colors.textMuted }]}>{t('appTagline')}</Text>
         <Text style={[typography.body, { color: colors.textMuted, textAlign: 'center', maxWidth: 320, alignSelf: 'center' }]}>
@@ -51,12 +50,11 @@ export default function Onboarding() {
             </View>
           ))}
         </View>
-        <View style={{ flex: 1 }} />
-      </View>
 
-      <View style={styles.footer}>
-        <PrimaryButton title={t('pairComputer')} icon="link-outline" onPress={start} />
-        <GhostButton title={t('demoExplore')} icon="sparkles-outline" onPress={demo} />
+        <View style={styles.actions}>
+          <PrimaryButton title={t('pairComputer')} icon="link-outline" onPress={start} />
+          <GhostButton title={t('demoExplore')} icon="sparkles-outline" onPress={demo} />
+        </View>
         <View style={styles.secureNote}>
           <Ionicons name="lock-closed-outline" size={14} color={colors.textFaint} />
           <Text style={[typography.caption, { color: colors.textFaint, textAlign: 'center', flex: 1 }]}>{t('onboardingSecure')}</Text>
@@ -71,9 +69,10 @@ const styles = StyleSheet.create({
   blobs: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   blob: { position: 'absolute' },
   content: { flex: 1, paddingHorizontal: spacing.xl, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  actions: { alignSelf: 'stretch', gap: spacing.sm, marginTop: 28 },
   subtitle: { fontSize: 19, lineHeight: 25, fontWeight: '500', textAlign: 'center' },
   pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.sm, maxWidth: 330, alignSelf: 'stretch' },
   featPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 13, minHeight: 36 },
   footer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.sm },
-  secureNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  secureNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, marginTop: spacing.md },
 });

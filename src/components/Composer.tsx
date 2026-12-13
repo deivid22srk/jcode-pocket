@@ -8,6 +8,7 @@ import { useT } from '../i18n/useT';
 import { tap } from './ui';
 import { useStore, type Attachment } from '../store/useStore';
 import { searchSlashCommands } from '../lib/slash';
+import { SlashRow } from './SlashRow';
 
 interface Props {
   processing: boolean;
@@ -106,8 +107,8 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
           <Text style={[styles.slashHead, { color: colors.textFaint }]}>{t('slashCommands')}</Text>
           <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {slashItems.map((item) => (
-            <Pressable
-              key={item.id} accessibilityRole="button" accessibilityLabel={item.label[lang]} style={styles.slashItem}
+            <SlashRow
+              key={item.id} def={item} lang={lang}
               onPress={() => {
                 tap();
                 if (item.id === 'attach') void pickPhoto();
@@ -115,17 +116,10 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
                 setText('');
                 inputRef.current?.focus();
               }}
-            >
-              <Text style={[styles.slashName, { color: colors.text }]}>/{item.name}</Text>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontWeight: '600' }}>{item.label[lang]}</Text>
-                <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12.5 }}>{item.desc[lang]}</Text>
-              </View>
-            </Pressable>
+            />
           ))}
           {slashSkills.length ? (
             <>
-              <Text style={[styles.slashHead, { color: colors.textFaint }]}>{t('skills')}</Text>
               {slashSkills.map((sk) => (
                 <Pressable
                   key={sk} accessibilityRole="button" accessibilityLabel={sk} style={styles.slashItem}
@@ -187,18 +181,19 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
           </Pressable>
           {modelName ? (
             <Pressable
-              accessibilityRole="button" accessibilityLabel={modelName} onPress={onModelPress}
+              accessibilityRole="button" accessibilityLabel={modelName.replace(/^[^/]+\//, '')} onPress={onModelPress}
               style={[styles.modelChip, { backgroundColor: colors.surface2 }]}
             >
               <Ionicons name="cube-outline" size={14} color={colors.textMuted} />
-              <Text numberOfLines={1} style={[styles.modelChipText, { color: colors.text }]}>{modelName}</Text>
+              <Text numberOfLines={1} style={[styles.modelChipText, { color: colors.text }]}>{modelName.replace(/^[^/]+\//, '')}</Text>
               <Ionicons name="chevron-down" size={13} color={colors.textMuted} />
             </Pressable>
           ) : null}
           <View style={{ flex: 1 }} />
-          {processing ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('stop')} onPress={() => { tap(); onStop(); }} style={[styles.sendBtn, { backgroundColor: colors.text }]}>
-              <Ionicons name="square" size={15} color={colors.bg} />
+          {processing && slashQuery == null ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('stop')} onPress={() => { tap(); onStop(); }} style={[styles.stopBtn, { backgroundColor: colors.text }]}>
+              <Ionicons name="square" size={13} color={colors.bg} />
+              <Text style={{ color: colors.bg, fontWeight: '700', fontSize: 13.5 }}>{t('stop')}</Text>
             </Pressable>
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel={t('send')} disabled={!canSend} onPress={send}
@@ -226,9 +221,10 @@ const styles = StyleSheet.create({
   skillChip: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 12, minHeight: 32 },
   card: { marginHorizontal: spacing.lg, borderWidth: 1, borderRadius: 26, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48 },
-  plusBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  plusBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   modelChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: radius.pill, paddingHorizontal: 11, minHeight: 36, maxWidth: 180 },
   modelChipText: { fontSize: 12.5, fontWeight: '600', fontFamily: 'monospace' },
   input: { fontSize: 16, lineHeight: 22, maxHeight: 118, paddingTop: 10, paddingBottom: 4, outlineWidth: 0 },
-  sendBtn: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  sendBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  stopBtn: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 48, borderRadius: 24, paddingHorizontal: 16 },
 });

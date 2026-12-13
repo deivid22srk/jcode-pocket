@@ -12,24 +12,57 @@ sem terminal.
 
 ## Como usar
 
-1. No computador, ative o gateway em `~/.jcode/config.toml`:
+### 1. Instale e rode o jcode (fork PocketCode, pasta `jcode/`)
 
-   ```toml
-   [gateway]
-   enabled = true
-   port = 7643
-   bind_addr = "IP_DO_TAILSCALE"
-   ```
+**Linux x86_64/arm64 — um comando para instalar:**
 
-   Reinicie o jcode e rode `jcode pair` (mostra QR `jcode://pair?host=…&port=7643&code=######`, código válido por 5 min).
-2. No app: **Começar → Parear computador** → escaneie o QR ou digite
-   host/porta/código. O token fica no SecureStore do aparelho.
-3. Converse. `Parar` cancela, digitar durante o turno redireciona
+```bash
+curl -fsSL https://raw.githubusercontent.com/deivid22srk/jcode-pocket/main/scripts/install-jcode.sh | sh
+```
+
+**…e um comando para rodar (pareamento por senha):**
+
+```bash
+JCODE_PASSWORD='uma-senha-forte' jcode serve --port 7643
+```
+
+O `jcode serve` é o gateway em primeiro plano (Ctrl+C para): `--port`/`--bind`
+são persistidos em `~/.jcode/config.toml`, e com `JCODE_PASSWORD` definida o
+valor dela é o **código de pareamento** no app (não expira; nunca é exibido
+no log). Sem senha, rode `jcode serve --port 7643` e pareie com o código de
+6 dígitos de `jcode pair`.
+
+- **Termux:** o instalador imprime o caminho recomendado — via
+  `proot-distro` (Ubuntu, rápido) ou compilando do fonte
+  (`... | sh -s -- --source`, leva minutos).
+- **Railway:** crie o serviço com Root Directory `jcode`, Builder
+  **Dockerfile**, Dockerfile Path `Dockerfile.pocketcode`; defina as env
+  vars `JCODE_PASSWORD` (e a do provedor, ex.: `NVIDIA_API_KEY`) e monte um
+  volume em `/data` para `~/.jcode` persistir. No app, pareie com o domínio
+  público do serviço e porta `443`.
+
+### 2. Pareie no app
+
+**Começar → Parear computador** → escaneie o QR ou digite
+host/porta/código — o campo de código aceita os 6 dígitos **ou** a sua
+`JCODE_PASSWORD`. O token de pareamento fica só no SecureStore do aparelho.
+
+### 3. Provedores pela interface
+
+Na tela **Provedores**, escolha um atalho (NVIDIA, OpenAI, OpenRouter,
+DeepSeek, Groq, Ollama, OpenCode Zen…) ou preencha na mão, digite a chave de
+API real e toque em **Salvar e aplicar**: o fork persiste o perfil no
+`config.toml` do servidor (`provider_configure`) e a chave **nunca** é
+devolvida ao app.
+
+4. Converse. `Parar` cancela, digitar durante o turno redireciona
    (`soft_interrupt`), `/` abre o cardápio de comandos reais do gateway.
 
-**Segurança:** `ws://` sem TLS só na sua rede privada/Tailscale — nunca exponha
-a 7643 à internet. Com `tailscale serve` use `https://…` (vira `wss://`).
-Detalhes em [docs/PROTOCOL.md](docs/PROTOCOL.md).
+**Segurança:** use uma `JCODE_PASSWORD` longa e aleatória. `ws://` sem TLS
+só na sua rede privada/Tailscale — nunca exponha a 7643 à internet. Com
+`tailscale serve` (ou Railway) use `https://…` (vira `wss://`) e o app
+avisa quando o host público está em `ws://`. Detalhes em
+[docs/PROTOCOL.md](docs/PROTOCOL.md) e [jcode/POCKETCODE.md](jcode/POCKETCODE.md).
 
 ## Desenvolver
 
@@ -74,6 +107,11 @@ build — desinstale a anterior antes de instalar a próxima). Artefato
 - [x] 6. Extras (fotos, notificações locais, PT/EN, temas) + workflow de APK
 - [x] Conversa completa com um **jcode real** (v1.7.0) + modelo real via NVIDIA
       (`minimax-m3.1-flash`) — pelo protocolo e pela UI web ([detalhes](docs/screenshots/etapa-6-e2e-real/README.md))
+- [x] **Fork do jcode** em `jcode/` ([jcode/POCKETCODE.md](jcode/POCKETCODE.md)):
+      provedores configuráveis pela interface (`provider_configure`), comando
+      único `JCODE_PASSWORD=… jcode serve --port 7643` (a senha vira o código
+      de pareamento), instalador Linux/Termux (`scripts/install-jcode.sh`) e
+      Dockerfile para Railway (`jcode/Dockerfile.pocketcode`)
 - [ ] Teste em emulador/aparelho Android com o APK do Actions
       (este ambiente não tem Android SDK/emulador; ver pendências na matriz)
 

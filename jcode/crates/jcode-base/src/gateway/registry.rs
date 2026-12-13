@@ -62,6 +62,15 @@ impl DeviceRegistry {
 
     /// Validate a pairing code and consume it. Returns true if valid.
     pub fn validate_code(&mut self, code: &str) -> bool {
+        // PocketCode fork: JCODE_PASSWORD (set via `jcode serve --password` or
+        // the server environment) is a persistent pairing password. It never
+        // expires and does not consume one-time codes.
+        if let Ok(password) = crate::env::var("JCODE_PASSWORD") {
+            let password = password.trim();
+            if !password.is_empty() && code.trim() == password {
+                return true;
+            }
+        }
         let now = chrono::Utc::now().to_rfc3339();
         if let Some(idx) = self
             .pending_codes
@@ -131,5 +140,20 @@ impl DeviceRegistry {
             device.last_seen = now;
             let _ = self.save();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn password_env_validates_without_pending_code() {
+        let _guard = crate::storage::lock_test_env();
+        crate::env::set_var("JCODE_PASSWORD", "segredo-forte-123");
+        let mut reg = DeviceRegistry::default();
+        assert!(reg.validate_code("segredo-forte-123"));
+        assert!(!reg.validate_code("errado"));
+        crate::env::remove_var("JCODE_PASSWORD");
     }
 }
