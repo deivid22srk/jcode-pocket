@@ -1,0 +1,118 @@
+# PocketCode — Crítica de design, rodada 2
+
+Escopo: somente as 21 capturas da rodada 2 (15 light, 6 dark), sem leitura de código. O selo “Simulação” foi ignorado quanto à veracidade; foi avaliado quando ocupa, oculta ou trunca interface. Conferência feita contra os 35 problemas numerados da rodada 1 (média 4,75): **10 resolvidos, 16 parciais, 9 pendentes**.
+
+## 1. Conferência item a item dos 35 problemas da rodada 1
+
+| Nº | Status | Evidência visível na rodada 2 |
+|---|---|---|
+| 1 | **Pendente** | O banner virou 1 linha, mas continua por cima do conteúdo rolável: em Light 04 e Dark 03 a linha “clear, skills) e o resumo de arquivos alterados” aparece cortada ao meio sob o banner; em Light 07, “Pronto: o composer…” tem o topo das letras coberto. O bloqueador central permanece. |
+| 2 | **Resolvido** | O diff agora quebra em 2 linhas dentro do card: “+const slash = useMemo(() => parseSlash(text),” e “[text]);” (Light 04, Dark 03). Nenhum caractere sai pela direita. |
+| 3 | **Pendente** | A linha 2 do visualizador continua cortada na direita (“+const slash = useMemo(() => parseSlash(”) e o bloco preto segue ocupando ~60% da altura para 2 linhas, apesar dos controles A−/Aa/A+. |
+| 4 | **Parcial** | “Disponíveis” (Light 11/Dark 04) e o cartão de notificações (Light 13/Dark 06) agora terminam inteiros acima da nav. Mas a 3ª sessão da home tem blob e título cortados pela borda superior da nav (Light 03/Dark 02) e o card “lyra” continua sob a nav em Agentes (Light 10): não há evidência de padding inferior de fim de lista. Severidade residual: grave. |
+| 5 | **Resolvido** | Pareamento em 2 passos: “1 · Escanear QR” em botão preto, “2 · ou digite…” com campos, “Parear” preto logo após o aviso, “Colar link” secundário abaixo e “Explorar com dados simulados” reduzido a link de texto. O vazio de ~25% sumiu. |
+| 6 | **Parcial** | Rótulos de seção, “Copiar” (negrito claro sobre preto) e “Ver tudo” escureceram. Mas placeholders seguem cinza-claro sobre cinza-claro (“Buscar sessões…”, “100.x.x.x…”, “sk-…”), “TS” e números de linha são cinza pequeno, e o rodapé do onboarding dark segue apagado. |
+| 7 | **Pendente** | Título “Menu / e diffs no comp…” e chip “claude-sonnet-4…” truncados em todas as telas de chat (Light 04/04b/06/07, Dark 03), sem expansão visível. |
+| 8 | **Resolvido** | Grupo de ferramentas mostra “Recolher ^” no canto; “Abrir Composer.tsx” virou botão de largura total com fundo cinza e chevron “>” (Light 04, Dark 03). |
+| 9 | **Parcial** | As descrições agora quebram em 2 linhas completas (/help e /new sem reticências em Light 07). Permanecem o desperdício da coluna dupla (~40% da largura antes da descrição) e o cabeçalho órfão “SKILLS” sem item (problema 48). |
+| 10 | **Resolvido** | A folha de Ajuda ganhou grab handle, campo de busca fixo e termina com “/unsave” inteiro e respiro abaixo (Light 08). O placeholder errado da busca é regressão nova (problema 38). |
+| 11 | **Resolvido** | Nav inferior com rótulos “Início, Sessões, Agentes, Modelos, Ajustes” sob todos os ícones, nas 11 capturas com nav. |
+| 12 | **Resolvido** | O dot ao lado de “Nenhum computador pareado” agora é cinza nos dois temas (Light 03, Dark 02). |
+| 13 | **Parcial** | Status dos agentes em PT e com cores consistentes: “em execução” azul, “pronto” verde, “concluído” cinza (home e agentes, light/dark). Permanecem EN: roles “agent/coordinator” (Light 10), “edit” no chip do arquivo e “writing/thinking/running edit” nos estados de streaming. |
+| 14 | **Parcial** | Topo simplificado para um pill “Compartilhar contexto” + overflow; no card, “Mensagem” virou primário preto e “Mais ações” agregou itens. Mas ainda são 5 botões no card (“Mensagem”, “Retomar”, “Mais ações”, “Papel”, “Parar”) e “Parar” continua só texto vermelho no mesmo pill cinza. |
+| 15 | **Pendente** | “Nova conversa” continua exigindo digitar o caminho absoluto no mesmo campo pill, sem seletor de pastas; ganhou ainda uma linha duplicada “Atual: /home/dev/…” logo abaixo (problema 42). |
+| 16 | **Parcial** | O fundo cinza de borda a borda da linha “Atual” sumiu e os IDs viraram palavras curtas (“demo/alpha/beta”). Mas o título continua cortado em “Menu / e diffs no c…” pelo badge “Atual” na mesma linha, o lápis continua exclusivo da 1ª linha (as demais usam chevron) e nenhuma data relativa apareceu. |
+| 17 | **Pendente** | A fileira de atalhos continua cortando o chip em “O” na borda direita (Light 12, Dark 05) e nenhum CTA “Salvar provedor” aparece — o formulário termina em campo cortado na base. |
+| 18 | **Resolvido** | No dark, “NVIDIA NIM” selecionado está em pill branco com texto preto (Dark 05) e os valores (“nvidia”, URL, modelo) estão em branco, distintos do placeholder “sk-…”. |
+| 19 | **Parcial** | Streaming explícito em Light 04b (bolha do usuário, “Raciocínio · 1.2s”, indicador “writing 61k tokens”, aviso “O agente está trabalhando…”, botão parar no composer) e erro de pareamento em Light 02b. Mas Light 06 (“chat-keyboard”) segue sem teclado visível, e não há captura de carregamento, lista vazia ou erro com retry. |
+| 20 | **Parcial** | “Abrir Composer.tsx” agora é botão de ~56dp. “Ver tudo” continua texto solto de ~24dp, o lápis de renomear continua ícone solto sem círculo e chevrons de linha continuam glifos nus de ~24dp. |
+| 21 | **Pendente** | Os blobs não saíram dos cantos — migraram para cima das bordas: cobrem o “P” de PocketCode, o fim do subtítulo, a borda do botão “Explorar” e o fim do microtexto do cadeado, com ~35% da viewport vazia abaixo (Light 01, Dark 01). Ver regressão no problema 36. |
+| 22 | **Parcial** | O banner das abas encolheu para 1 linha, mas agora trunca a si mesmo (“…nenhum computa…”); em Provedores, continua 2 linhas completas. Ver problema 37. |
+| 23 | **Pendente** | Campos, botões e chips continuam todos em pill de mesmo raio e cinza; o campo de código de 6 dígitos segue um pill único com números espaçados, não caixas separadas. |
+| 24 | **Parcial** | O exemplo ganhou o rótulo “Exemplo” em bloco mono preto, com quebra antes de “&code=”. Mas um bloco preto pesado de ~90dp domina o passo 2 e visualmente compete com o botão primário “Escanear QR”. |
+| 25 | **Parcial** | O placeholder do código (“1 2 3 4 5 6” centralizado e espaçado) se distingue da porta “7643”; em Provedores, valor vs. placeholder ficou claro. Persistem: campo único em vez de 6 caixas e ausência de mostrar/ocultar na chave de API. |
+| 26 | **Parcial** | Os 3 chips viraram 1: “modificado · edit · +1 −0”, e surgiram controles A−/Aa/A+. Mas “edit” segue em EN, não há segmented “Unificado/Lado a lado” e, com “Aa” selecionado, a linha 2 continua cortada (ver problema 40). |
+| 27 | **Resolvido** | Menu “/” e folha de Ajuda agora quebram as descrições do mesmo jeito, em até 2 linhas completas (Light 07 vs. 08). |
+| 28 | **Parcial** | “61.140 tokens” formatado em PT e o chip “v1.0.0 (demo)” removidos. Mas o “max” órfão apenas migrou: a fileira rolou e agora termina num chip cortado na borda (problema 41); “∞” continua círculo entre pills e não há barra de uso de contexto. |
+| 29 | **Parcial** | Em Ajustes, o título duplicado do cartão de notificações sumiu (ficou só a descrição + “Desligado”). Em Provedores, “Adicionar provedor” continua repetido no subtítulo do cabeçalho e como título de seção. |
+| 30 | **Resolvido** | Subtítulo completo “Salva apenas no servidor” (Light 13, Dark 06) e switch acompanhado do texto “Desligado”. |
+| 31 | **Resolvido** | Cabeçalho da home ganhou marca “PocketCode” à esquerda e o botão preto “+ Nova conversa” abaixo da linha do computador. A redundância desse CTA com o “+” do topo é o problema novo 45. |
+| 32 | **Parcial** | O voltar de Provedores virou círculo como o do chat; o de Parear continua quadrado de cantos arredondados com borda (Light 02/02b) e o “∞” segue círculo em Modelos. |
+| 33 | **Parcial** | No dark, “orion” ganhou contorno visível na home (Dark 02) e os status têm rótulo textual. Mas no onboarding os blobs saturados agora colidem com texto e botões (problema 36). |
+| 34 | **Pendente** | Os vãos entre seções continuam irregulares e grandes em Modelos/Ajustes; “Verificar uso” segue como botão dentro de cartão (card-sobre-card) e os divisores de Sessões seguem de margem a margem. Nenhuma escala 8/16/24/32 é evidenciável. |
+| 35 | **Pendente** | Cubo no chip de modelo do composer, velocímetro em tokens, banco de dados em Provedores, martelo + chave-de-boca no mesmo card de ferramenta e frasco no banner: todos inalterados e sem rótulo novo. |
+
+**Resumo da conferência:** resolvidos 10 (nº 2, 5, 8, 10, 11, 12, 18, 27, 30, 31); parciais 16 (nº 4, 6, 9, 13, 14, 16, 19, 20, 22, 24, 25, 26, 28, 29, 32, 33); pendentes 9 (nº 1, 3, 7, 15, 17, 21, 23, 34, 35).
+
+## 2. Problemas novos / regressões (36 em diante)
+
+36. **[grave] Light 01-onboarding e Dark 01-onboarding** — regressão dos blobs: o verde cobre o “P” de PocketCode e um dos olhos cai sobre a letra; o laranja cobre o fim de “O jcode, no seu bolso.” e o início do parágrafo; o rosa fica atrás da borda esquerda do botão “Explorar com dados simulados”; o azul cobre o fim da 1ª linha do microtexto do cadeado → a primeira impressão do produto é uma colisão entre decoração e tipografia, com a marca parcialmente ilegível → correção: decoração sempre atrás e fora das caixas de texto — título com padding superior ≥ altura do blob + 16dp, nenhum elemento decorativo a menos de 16dp de qualquer texto/botão, e redistribuir o ~35% inferior vazio agrupando blobs+texto+CTAs em bloco único com vãos ≤32dp.
+37. **[grave] Light 03, 09, 10, 11, 13 e Dark 02, 04, 06 vs. Light/Dark 12/05-providers** — o banner de status agora trunca a si mesmo em 1 linha (“Simulação — dados de exemplo, nenhum computa…”) nas abas, mas em Provedores ocupa 2 linhas completas (“…nenhum computador conectado”) → a mesma mensagem de status tem duas alturas e, nas abas, é ilegível no final → correção: texto de status completo em 1 linha a 13sp cabendo em 360dp (ex.: “Simulação — nenhum computador conectado”, ~42 caracteres) ou 2 linhas consistentes em todas as telas, sempre em faixa fora da área rolável; zero ellipsis em banner de status.
+38. **[grave] Light 08-commands-sheet** — o campo de busca da folha “Ajuda” traz o placeholder “Buscar sessões…” (copiado da tela de Sessões) → usuário buscando um comando espera filtrar sessões; o rótulo errado quebra a confiança na busca → correção: placeholder “Buscar comandos…” em campo fixo de 48dp no topo da folha, botão limpar “×” de 48×48dp quando houver texto e estado vazio “Nenhum comando para “<termo>”” com padding de 24dp.
+39. **[grave] Light 04b-chat-streaming, 06-chat-keyboard e 07-slash-menu** — durante o streaming há 4 indicadores simultâneos e redundantes: subtítulo do cabeçalho (“· writing”/“· thinking”), uma fileira de três pontos cinza sozinha, a linha “●●● writing 61k tokens” e o aviso laranja “O agente está trabalhando…”; o botão do composer vira um quadrado branco sobre círculo preto, sem o texto “Parar” — inclusive com o menu “/” aberto, quando não se sabe se o botão envia o slash ou cancela o turno → usuário não distingue “parar”, “pausar” e “enviar” → correção: 1 indicador de estado por vez (subtítulo do cabeçalho OU linha junto à resposta parcial, nunca os dois + pontos duplicados); botão de parar como pill de 48dp com texto “Parar”; com o menu “/” aberto, o botão primário volta a ser “Enviar” com seta para cima.
+40. **[médio] Light 05-file-viewer** — os controles de fonte quebram em órfão: “Aa” (preto, selecionado) e “A−” ficam à direita do chip, enquanto “A+” cai sozinho na linha seguinte, alinhado à esquerda sob o chip; “Aa” não tem rótulo (wrap? reset?) e não há valor atual de fonte → layout de cabeçalho parece montado sem grade e o controle principal é indecifrável → correção: fileira única de 48dp em qualquer largura — segmented [A− | 100% | A+] + alternador “Quebrar linhas” com ícone+texto de 48dp; zero controles órfãos em segunda linha.
+41. **[médio] Light 11-models e Dark 04-models** — a fileira “Esforço de reasoning” agora corta o chip seguinte na borda direita (vê-se uma lasca de pill após “xhigh”, onde deveria estar “max”) → a opção “max” fica invisível sem sinal de rolagem, repetindo o defeito da fileira de atalhos de Provedores → correção: fade de 24dp na borda + próximo chip visível por ≥12dp sem cortar glifo, ou grade em 2 linhas com os 6 chips inteiros; nenhum chip pode terminar como lasca.
+42. **[médio] Light 09-sessions** — sob o campo da pasta surgiu a linha “Atual: /home/dev/projetos/jcode-pocket”, repetindo em cinza 12sp o mesmo caminho que já está no campo logo acima → duplicação confusa: o campo é a pasta atual ou um rascunho ainda não aplicado? → correção: remover a linha duplicada; se o campo for rascunho, o helper correto é “Toque para editar a pasta da nova sessão” (1 linha, 13sp, contraste ≥4,5:1).
+43. **[grave] Light 02b-pair-error** — o erro é genérico e não localizado: o cartão vermelho diz apenas “Confira host, porta e se o código ainda vale” sem destacar nenhum campo (host “127.0.0.1”, porta e código “0 0 0 0 0 0” aparecem iguais ao estado normal); o código só de zeros espaçados se parece com células vazias → o usuário não sabe qual dos três dados corrigir nem por onde recomeçar → correção: erro no nível do campo — borda/fundo de erro no campo culpado, mensagem específica sob ele a 13sp (“Código expirado — gere um novo com `jcode pair`”), foco movido para o campo com erro e botão “Tentar de novo” de 48dp no cartão de erro.
+44. **[grave] Light 02-pair vs. 02b-pair-error** — a linha de segurança do mesmo formulário se contradiz entre capturas: no estado normal, aviso âmbar “Conexão sem criptografia (ws://): … Nunca exponha a porta 7643 à internet.”; no estado de erro, logo abaixo do erro, um cartão verde afirma “Conexão protegida (wss:// via Tailscale Serve).” com a mesma porta 7643 nos campos → o usuário recebe “não exponha” e “está protegido” na mesma tela de pareamento, sem saber qual é o esquema real → correção: uma única linha de segurança derivada do esquema efetivo do host digitado, com ícone+texto coerentes (ws:// = âmbar “sem criptografia — só na rede privada”; wss:// = verde “protegida”), nunca as duas variantes possíveis no mesmo fluxo.
+45. **[médio] Light 03-home e Dark 02-home** — três caminhos para a mesma intenção empilhados: a linha tocável “Nenhum computador pareado >”, o botão preto “+ Nova conversa” 16dp abaixo e o “+” circular no cabeçalho → sem computador pareado, “Nova conversa” nem deveria ser a ação primária; a hierarquia mente sobre o próximo passo → correção: um único CTA primário por estado — sem pareamento: “Parear computador” (e a linha do computador vira texto informativo não-tocável); pareado: “+ Nova conversa”; remover o “+” duplicado do cabeçalho.
+46. **[médio] Light 10-agents** — para resolver a sopa de botões, ações sumiram atrás de dois controles sem rótulo de conteúdo: o círculo “…” ao lado de “Compartilhar contexto” no topo e o botão “Mais ações” no card “vega” → o usuário não descobre que ali moram Swarm/Contexto/Label e Status/Resumo/Papel sem tocar para ver → correção: overflow com texto visível (“Mais” de 48dp) ou apresentação das ações secundárias como 2 linhas de lista de 48dp com ícone+rótulo sob o card; nenhum menu pode esconder 4+ ações atrás de reticências sem prévia.
+47. **[médio] Light 04-chat e Dark 03-chat** — a quebra automática do bloco de código parte a string literal no meio: “‘Compactar” na 1ª linha e “contexto' },” flush-left na 2ª, sem indentação de continuação nem marca de quebra → lê-se como se “contexto'” fosse um novo token; copiar continua certo, ler não → correção: blocos de código com rolagem horizontal própria (linhas nunca quebradas) OU quebra apenas fora de literais, com indentação pendente de 32dp e marcador “↵” no fim da linha quebrada.
+48. **[leve] Light 07-slash-menu** — o cabeçalho de seção “SKILLS” aparece no fim do card do menu sem nenhum item visível abaixo dele, cortado pela borda inferior do card → cabeçalho órfão sugere item fantasma → correção: nunca renderizar cabeçalho de seção sem ≥1 item visível no mesmo viewport; com rolagem, fade inferior de 24dp sinalizando continuação.
+
+## 3. Nova nota por critério, média e notas por tela
+
+| Critério | Peso | Rod.1 | Rod.2 | Contribuição | Justificativa curta |
+|---|---:|---:|---:|---:|---|
+| Hierarquia visual e layout | 20% | 5,5 | 6,5 | 1,30 | Pareamento em passos, home com marca+CTA, nav rotulada e “Disponíveis” liberado; persistem banner sobre o chat, colisão de blobs no onboarding e arquivo com 60% de vazio preto. |
+| Usabilidade e fluxo | 20% | 5,0 | 6,5 | 1,30 | Fluxo de parear e de streaming ficaram claros; persistem path absoluto manual, CTA de provedor fora da tela, busca com placeholder errado e overflow opaco em Agentes. |
+| Consistência do design system | 15% | 5,0 | 6,0 | 0,90 | Status em PT com mapa único de cores, seleção dark restaurada, slash/help uniformes; persistem EN (“agent/coordinator/edit/writing”), “∞” circular, voltar quadrado no pareamento e banner com duas alturas. |
+| Legibilidade do chat, código, diffs e ferramentas | 15% | 4,0 | 5,5 | 0,825 | Diff do chat e descrições do menu agora quebram completos; persistem a 1ª linha do chat sob o banner, a linha 2 cortada no visualizador e título/modelo truncados. |
+| Estados: vazio, carregando, erro, offline, teclado, textos longos | 10% | 3,5 | 5,5 | 0,55 | Streaming e erro de pareamento agora existem como estados visuais; a captura de teclado continua sem teclado e não há carregamento, vazio ou retry evidenciados. |
+| Acessibilidade: contraste AA, alvos 48dp, fonte ampliada, TalkBack | 10% | 4,0 | 5,5 | 0,55 | Rótulos na nav, “Desligado” no switch, valores dark legíveis e botão “Abrir” de 56dp; persistem placeholders cinza-claro, “Ver tudo”/lápis sem 48dp visível e parar/overflow só com ícone. |
+| Identidade, acabamento e animações | 10% | 5,5 | 5,0 | 0,50 | A marca ganhou lugar na home, mas o onboarding regrediu (blob sobre o “P” e botões), o banner trunca a si mesmo e surgiram lascas de chip e “A+” órfão: acabamento não acompanhou as correções funcionais. |
+
+**Média ponderada rodada 2:** (6,5×0,20) + (6,5×0,20) + (6,0×0,15) + (5,5×0,15) + (5,5×0,10) + (5,5×0,10) + (5,0×0,10) = 1,30 + 1,30 + 0,90 + 0,825 + 0,55 + 0,55 + 0,50 = **5,93 ≈ 5,9** (rodada 1: 4,75).
+
+Limite aplicado: bloqueador ≤6; grave ≤8.
+
+| Tela | Nota | Motivo principal |
+|---|---:|---|
+| Light 01 onboarding | 5,5 | Grave (36): blobs sobre marca, subtítulo, botão e rodapé; ~35% da viewport vazia abaixo. |
+| Light 02 pair | 7,5 | Fluxo em passos resolvido (5); persistem placeholder do código em campo único, bloco “Exemplo” pesado, voltar quadrado e contraste do placeholder. |
+| Light 02b pair-error | 7,0 | Erro visível e linha protegida presentes; graves 43/44: erro não localizado no campo e segurança contraditória (ws vs. wss). |
+| Light 03 home | 7,0 | Marca no cabeçalho, CTA, dot cinza, status em PT e nav rotulada; persistem banner truncado (37), preview cortado, 3ª sessão sob a nav e “Ver tudo” sem alvo. |
+| Light 04 chat | 5,5 | Bloqueador 1: 1ª linha sob o banner; diff quebrado completo e “Abrir” resolvidos; título/modelo ainda truncados. |
+| Light 04b chat-streaming | 6,0 | Streaming completo e legível; teto pelo bloqueador 1 (banner sobre o topo do card) e pelo grave 39 (indicadores redundantes, parar sem rótulo). |
+| Light 05 file-viewer | 5,0 | Bloqueador 3: linha 2 cortada e bloco preto ~60% vazio; chip único e controles novos não compensam. |
+| Light 06 chat-keyboard | 5,5 | Continua sem teclado; card da ferramenta cortado pelo aviso de trabalho/composer; banner sobre o conteúdo. |
+| Light 07 slash-menu | 6,0 | Descrições completas; teto pelo bloqueador 1 no chat atrás e pelo “SKILLS” órfão (48). |
+| Light 08 commands-sheet | 7,0 | Grab handle, busca e fim da lista resolvidos; grave 38 pelo placeholder “Buscar sessões…”. |
+| Light 09 sessions | 6,0 | Linhas uniformes e IDs curtos; persistem path manual (15), linha “Atual:” duplicada (42), título cortado pelo badge e lápis exclusivo. |
+| Light 10 agents | 6,5 | Opulência de botões reduzida e “Mensagem” primário; persistem 5 botões no card, “Parar” só em texto vermelho, overflow opaco (46) e card “lyra” sob a nav. |
+| Light 11 models | 6,5 | Tokens formatados e “Disponíveis” visível; persistem lasca de chip (41), “∞” circular e banner truncado. |
+| Light 12 providers | 6,0 | Valores/seleção claros; persistem chip “O” cortado e CTA de salvar inexistente na viewport (17), além do título duplicado (29). |
+| Light 13 settings | 7,0 | Subtexto completo, switch rotulado e título duplicado removido; persistem banner truncado e vãos irregulares de seção. |
+| Dark 01 onboarding | 5,0 | Mesma colisão de blobs do light, com rodapé ainda menos legível sobre preto. |
+| Dark 02 home | 7,0 | Idêntica à home light em correções e pendências; “orion” ganhou contorno. |
+| Dark 03 chat | 5,5 | Bloqueador 1 idêntico ao light; diff e “Abrir” resolvidos. |
+| Dark 04 models | 6,5 | Seleção e tokens corretos nos dois temas; lasca de chip e “∞” circular persistem. |
+| Dark 05 providers | 6,0 | Seleção dark restaurada; chip “O” cortado e CTA fora da viewport persistem. |
+| Dark 06 settings | 7,0 | Correções de Ajustes iguais às do light; banner truncado e switch ainda pouco distinto sem o texto. |
+
+Maior nota de tela: 7,5 (Light 02 pair). Nenhuma tela ≥9.
+
+## 4. Top 3 problemas atuais
+
+1. **Bloqueadores 1 e 3 seguem abertos nas telas centrais.** O banner continua cobrindo a primeira linha do chat (Light 04/07, Dark 03) e o visualizador continua cortando a linha 2 num bloco preto ~60% vazio (Light 05). Corrigir diffs no chat não basta se ler o chat e abrir o arquivo ainda escondem/cortam conteúdo.
+2. **Regressões de acabamento na primeira impressão e no status.** Blobs colidem com a marca “PocketCode”, com o botão “Explorar” e com o microtexto de segurança (36); o banner de status trunca a própria frase nas abas e tem outra altura em Provedores (37); lascas de chip cortado persistem em Provedores e Modelos (17, 41). São defeitos visíveis antes de qualquer uso.
+3. **Recuperação de erro e conclusão de tarefas continuam fracas.** O erro de pareamento não aponta o campo errado e as mensagens de segurança se contradizem entre ws:// e wss:// (43, 44); “Nova sessão” ainda exige digitar caminho absoluto (15); salvar provedor continua sem CTA visível (17). Os caminhos críticos existem, mas terminam em becos.
+
+## 5. Veredito
+
+- **Bloqueadores restantes: 2** — nº 1 (banner sobre o chat) e nº 3 (linha cortada no visualizador). O nº 2 foi resolvido; o nº 4 foi rebaixado a grave residual pelo problema 4 parcial.
+- **Graves restantes: 16** — origem rodada 1: nº 4 (residual), 6, 7, 13, 14, 15, 16, 17, 19 e 20 (o nº 9 foi rebaixado a médio residual; nº 5, 8, 10, 11, 12 e 18 resolvidos). Novos nesta rodada: nº 36, 37, 38, 39, 43 e 44.
+- **Média ponderada: 5,93** (rodada 1: 4,75) — abaixo do corte de 9,5. **Maior nota de tela: 7,5** — nenhuma tela ≥9.
+- **Critério “aprovado” (média ≥9,5, nenhuma tela <9, zero bloqueadores/graves): NÃO ATENDIDO.** Há avanço funcional real e mensurável (10 de 35 resolvidos, pareamento/streaming/nav refeitos), mas os dois bloqueadores abertos estão justamente em ler o chat e ler o arquivo — a promessa central do PocketCode.
+
+Régua objetiva para a rodada 3: zero linha de chat sob qualquer elemento flutuante nas capturas de chat (inset de lista verificado em Light 04/07 e Dark 03); visualizador com todas as linhas inteiras visíveis sem bloco vazio >20% da altura; zero colisão blob↔texto/botão e zero ellipsis em banner de status; erro de formulário apontando o campo específico; e CTA primário visível sem rolagem em Provedores.
