@@ -441,7 +441,7 @@ export default function ChatScreen() {
         </View>
       ) : null}
 
-      {empty && (chat.phase === 'connecting' || chat.phase === 'reconnecting' || chat.phase === 'failed') && !demo ? (
+      {empty && chat.phase !== 'connected' && chat.phase !== 'unpaired' && !demo ? (
         <View style={styles.emptyWrap} accessibilityLabel={t('connecting')}>
           {[0.82, 0.64, 0.74].map((w, i) => (
             <View key={i} style={[styles.skeletonBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
