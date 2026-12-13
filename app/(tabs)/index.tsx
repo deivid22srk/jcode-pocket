@@ -39,7 +39,7 @@ export default function HomeScreen() {
 
   const clipPreview = (s: string): string => {
     const c = s.replace(/\s+/g, ' ').trim();
-    return c.length > 120 ? c.slice(0, 120).replace(/\s+\S*$/, '') : c;
+    return c.length > 100 ? c.slice(0, 100).replace(/\s+\S*$/, '') : c;
   };
 
   const lastPreview = (entries: TranscriptEntry[]): string => {
@@ -167,7 +167,7 @@ export default function HomeScreen() {
               <BotBlob name={title} size={50} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15.5 }]}>{title}</Text>
-                <Text numberOfLines={2} style={[typography.bodySmall, { color: colors.textMuted, fontSize: 13.5, lineHeight: 18 }]}>{previewFor(sid)}</Text>
+                <Text numberOfLines={3} style={[typography.bodySmall, { color: colors.textMuted, fontSize: 13.5, lineHeight: 18 }]}>{previewFor(sid)}</Text>
               </View>
               {isCurrent ? (
                 <View style={[styles.currentPill, { backgroundColor: colors.text }]}>

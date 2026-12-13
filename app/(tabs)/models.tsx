@@ -122,7 +122,7 @@ export default function ModelsScreen() {
         {chat.skills.length ? (
           <>
             <SectionTitle>{t('skills')}</SectionTitle>
-            <View style={styles.row}>{chat.skills.map((s) => <Chip key={s} label={s} icon="sparkles-outline" colors={colors} />)}</View>
+            <View style={styles.row}>{chat.skills.map((s) => <Chip key={s} label={s} icon="checkmark" selected colors={colors} />)}</View>
           </>
         ) : null}
 

@@ -396,9 +396,11 @@ export default function ChatScreen() {
           <BotBlob name={title} size={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={2} style={[typography.heading, { color: colors.text, fontSize: 15, lineHeight: 19 }]}>{title}</Text>
-            <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted, fontSize: 11.5 }]}>
-              {[chat.model, statusText].filter(Boolean).join(' · ') || 'PocketCode'}
-            </Text>
+            {[chat.model, statusText].filter(Boolean).length ? (
+              <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted, fontSize: 11.5 }]}>
+                {[chat.model, statusText].filter(Boolean).join(' · ')}
+              </Text>
+            ) : null}
           </View>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('menu')} hitSlop={8} onPress={menu} style={[styles.headCircle, { backgroundColor: colors.surface2 }]}>

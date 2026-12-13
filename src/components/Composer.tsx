@@ -101,7 +101,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
     setText(''); setAttachments([]); setActiveSkill(null);
   };
 
-  const placeholder = disabled ? `${t('offline')} — ${t('reconnecting')}…` : agentName ? `${t('messageToAgent')} ${agentName}…` : t('messagePlaceholder');
+  const placeholder = disabled ? `${t('offline')} — ${t('reconnecting').replace(/[.\u2026]+$/, '')}…` : agentName ? `${t('messageToAgent')} ${agentName}…` : t('messagePlaceholder');
   const shadow = { shadowColor: colors.shadow, shadowOffset: { width: 0, height: 4 }, shadowOpacity: colors.bg === '#FFFFFF' ? 0.12 : 0.35, shadowRadius: 14, elevation: 6 };
 
   return (
@@ -204,7 +204,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
             </Pressable>
           ) : (
             <Pressable accessibilityRole="button" accessibilityLabel={t('send')} disabled={!canSend} onPress={send}
-              style={[styles.sendBtn, { backgroundColor: canSend ? colors.text : colors.surface2 }]}>
+              style={[styles.sendBtn, { backgroundColor: canSend ? colors.text : colors.surface2, opacity: disabled ? 0.4 : 1 }]}>
               <Ionicons name="arrow-up" size={20} color={canSend ? colors.bg : colors.textFaint} />
             </Pressable>
           )}

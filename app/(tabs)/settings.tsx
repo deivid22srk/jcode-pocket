@@ -118,9 +118,9 @@ export default function SettingsScreen() {
 
         <SectionTitle>{t('about')}</SectionTitle>
         <Card style={{ gap: spacing.sm }}>
-          <View style={styles.aboutRow}><Logo size={36} /><Text style={[typography.heading, { color: colors.text }]}>PocketCode 1.0.0</Text></View>
+          <View style={styles.aboutRow}><View style={[styles.aboutIcon, { backgroundColor: colors.surface2 }]}><Ionicons name="code-slash-outline" size={20} color={colors.text} /></View><Text style={[typography.heading, { color: colors.text }]}>PocketCode 1.0.0</Text></View>
           <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('creditsBody')}</Text>
-          <Text style={[typography.caption, { color: colors.textFaint }]}>jcode © Jeremy Huang (MIT) · jphone © Frane Andrić (MIT) · OpenBot apenas como referência de UX (PolyForm Noncommercial).</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>jcode © Jeremy Huang (MIT) · jphone © Frane Andrić (MIT) · OpenBot apenas como referência de UX (PolyForm Noncommercial).</Text>
         </Card>
         <View style={{ height: 112 }} />
       </ScrollView>
@@ -137,4 +137,5 @@ const styles = StyleSheet.create({
   pcIcon: { width: 48, height: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   aboutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  aboutIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
