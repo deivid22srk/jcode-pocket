@@ -97,6 +97,11 @@ export interface ChatState {
   memoryEnabled: boolean | null;
   swarmEnabled: boolean | null;
   runtimeResults: RuntimeResult[];
+  sharedContext: { key: string; value: string; fromName?: string; fromSession: string }[];
+  channels: { channel: string; memberCount: number }[];
+  contextCap: number | null;
+  compactedCount: number;
+  compactedVisible: number;
   accountUsage: unknown | null;
   lastTurnEndedAt: number | null;
   lastError: string | null;
@@ -113,7 +118,8 @@ export function initialChatState(): ChatState {
     skills: [], mcpServers: [], mcpToolCount: null,
     processing: false, activeRequestId: null, status: '', tokens: { input: 0, output: 0 },
     entries: [], agents: [], swarms: [], todosPayload: null, serviceTier: null, transport: null,
-    autoreview: null, autojudge: null, memoryEnabled: null, swarmEnabled: null, runtimeResults: [], accountUsage: null,
+    autoreview: null, autojudge: null, memoryEnabled: null, swarmEnabled: null, runtimeResults: [],
+    sharedContext: [], channels: [], contextCap: null, compactedCount: 0, compactedVisible: 0, accountUsage: null,
     lastTurnEndedAt: null, lastError: null,
   };
 }
@@ -534,6 +540,55 @@ ${body}${footer}`, runtime: true,
     case 'mcp_status': if (Array.isArray(e.servers)) s.mcpServers = e.servers as string[]; return s;
     case 'comm_members': if (Array.isArray(e.members)) s.agents = e.members as AgentInfo[]; return s;
     case 'comm_swarms': if (Array.isArray(e.swarms)) s.swarms = e.swarms as SwarmInfo[]; return s;
+    case 'comm_context': {
+      const entries = Array.isArray(e.entries) ? (e.entries as Record<string, unknown>[]) : [];
+      s.sharedContext = entries.map((en) => ({
+        key: String(en.key ?? ''),
+        value: String(en.value ?? ''),
+        fromName: typeof en.from_name === 'string' ? en.from_name : undefined,
+        fromSession: String(en.from_session ?? ''),
+      }));
+      if (s.sharedContext.length) {
+        const lines = s.sharedContext.map((en) => `- **${en.key}** (${en.fromName ?? friendlySessionName(en.fromSession)}): ${en.value}`).join('\n');
+        s.entries.push({ id: lid(), role: 'system', kind: 'info', text: lines, runtime: true });
+      }
+      return s;
+    }
+    case 'comm_channels':
+      if (Array.isArray(e.channels)) {
+        s.channels = (e.channels as Record<string, unknown>[]).map((c) => ({
+          channel: String(c.channel ?? ''),
+          memberCount: typeof c.member_count === 'number' ? c.member_count : 0,
+        }));
+      }
+      return s;
+    case 'comm_summary_response': {
+      const calls = Array.isArray(e.tool_calls) ? (e.tool_calls as Record<string, unknown>[]) : [];
+      const who = friendlySessionName(String(e.session_id ?? ''));
+      const text = calls.length
+        ? `**Resumo de ${who}** (ferramentas recentes)\n` + calls.map((c) => `- \`${String(c.tool_name ?? 'tool')}\` ${String(c.brief_output ?? '')}`).join('\n')
+        : `**Resumo de ${who}**: nenhuma ferramenta recente.`;
+      s.entries.push({ id: lid(), role: 'system', kind: 'info', text, runtime: true });
+      return s;
+    }
+    case 'comm_status_response': {
+      const text = '```json\n' + JSON.stringify(e.snapshot ?? e, null, 2) + '\n```';
+      s.entries.push({ id: lid(), role: 'system', kind: 'info', text, runtime: true });
+      return s;
+    }
+    case 'context_cap_changed':
+      s.contextCap = typeof e.max_context_tokens === 'number' ? e.max_context_tokens : null;
+      return s;
+    case 'compacted_history': {
+      const incoming = historyToEntries((e.messages as HistoryMessage[] | undefined) ?? []);
+      const rest = s.entries.slice(s.compactedCount);
+      s.entries = [...incoming, ...rest];
+      s.compactedCount = incoming.length;
+      s.compactedVisible = typeof e.compacted_visible === 'number' ? e.compacted_visible : incoming.length;
+      const remaining = typeof e.compacted_remaining === 'number' ? e.compacted_remaining : 0;
+      system(s, remaining > 0 ? `Histórico compactado carregado (${incoming.length} mensagens; faltam ${remaining}). Toque em “Histórico compactado” de novo para carregar mais.` : 'Histórico compactado totalmente carregado.', 'info');
+      return s;
+    }
     case 'split_response': system(s, `Sessão clonada: ${String(e.new_session_name ?? friendlySessionName(String(e.new_session_id ?? '')))}`, 'info'); return s;
     case 'compact_result': system(s, String(e.message ?? (e.success ? 'Compactação concluída.' : 'Compactação falhou.')), e.success ? 'info' : 'error'); return s;
     case 'reloading': return s;

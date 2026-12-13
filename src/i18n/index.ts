@@ -147,6 +147,12 @@ const pt = {
   featTools: 'Ferramentas e diffs',
   featAgents: 'Vários agentes',
   help: 'Ajuda',
+  photoLibrary: 'Galeria',
+  camera: 'Câmera',
+  searchConversation: 'Buscar na conversa',
+  retryLast: 'Repetir última mensagem',
+  compactedHistory: 'Histórico compactado',
+  contextCap: 'Cap de contexto',
 } as const;
 
 export type DictKey = keyof typeof pt;
@@ -295,6 +301,12 @@ const en: Record<DictKey, string> = {
   featTools: 'Tools and diffs',
   featAgents: 'Multiple agents',
   help: 'Help',
+  photoLibrary: 'Gallery',
+  camera: 'Camera',
+  searchConversation: 'Search conversation',
+  retryLast: 'Retry last message',
+  compactedHistory: 'Compacted history',
+  contextCap: 'Context cap',
 };
 
 const dicts: Record<Lang, Record<DictKey, string>> = { pt, en };

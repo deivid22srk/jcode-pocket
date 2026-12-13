@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import * as Notifications from 'expo-notifications';
 import { checkHealth, GatewayConnection, newDeviceId } from '../lib/connection';
 import { vaultDelete, vaultGet, vaultSet, META_KEY, tokenKey } from '../lib/secure';
-import { gatewayBase, type ServerEvent } from '../lib/protocol';
+import { gatewayBase, routeSelectionFor, type ModelRouteLike, type ServerEvent } from '../lib/protocol';
 import { initialChatState, reduceChat, type ChatState, type ToolEntry } from '../lib/reducer';
 import { demoReplyEvents, seedDemoState } from '../lib/demo';
 import type { Lang } from '../i18n';
@@ -124,6 +124,17 @@ interface StoreState {
   runShell: (command: string) => void;
   setServiceTier: (tier: string) => void;
   setTransport: (mode: string) => void;
+  setRoute: (route: ModelRouteLike) => void;
+  setContextCap: (maxTokens: number | null) => void;
+  loadCompacted: () => void;
+  stopAgent: (targetSession: string) => void;
+  assignAgentRole: (targetSession: string, role: string) => void;
+  agentStatus: (targetSession: string) => void;
+  agentSummary: (targetSession: string) => void;
+  shareContext: (key: string, value: string) => void;
+  readContext: () => void;
+  listChannels: () => void;
+  setSwarmLabel: (label: string) => void;
 }
 
 function metaOf(s: StoreState): Meta {
@@ -373,6 +384,66 @@ export const useStore = create<StoreState>((set, get) => {
     setTransport: (mode) => {
       if (get().demo) { demoRuntime(`transporte ${mode} (simulação)`); return; }
       conn?.send({ type: 'set_transport', transport: mode });
+    },
+    setRoute: (route) => {
+      if (get().demo) { demoRuntime(`modelo ${route.model} via set_route (simulação)`); return; }
+      conn?.send({ type: 'set_route', selection: routeSelectionFor(route) });
+    },
+    setContextCap: (maxTokens) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { demoRuntime(`context cap ${maxTokens ?? 'padrão'} (simulação)`); return; }
+      if (sid) conn?.send({ type: 'set_context_cap', session_id: sid, max_context_tokens: maxTokens });
+    },
+    loadCompacted: () => {
+      const visible = get().chat.compactedVisible + 20;
+      if (get().demo) { demoRuntime(`histórico compactado (simulação, ${visible} visíveis)`); return; }
+      conn?.send({ type: 'get_compacted_history', recent_history: false, visible_messages: visible });
+    },
+    stopAgent: (targetSession) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) {
+        applyServerEvent({ type: 'comm_members', id: 1, members: get().chat.agents.filter((a) => a.session_id !== targetSession) } as never);
+        return;
+      }
+      if (sid) conn?.send({ type: 'comm_stop', session_id: sid, target_session: targetSession });
+    },
+    assignAgentRole: (targetSession, role) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) {
+        applyServerEvent({ type: 'comm_members', id: 1, members: get().chat.agents.map((a) => a.session_id === targetSession ? { ...a, role } : a) } as never);
+        return;
+      }
+      if (sid) conn?.send({ type: 'comm_assign_role', session_id: sid, target_session: targetSession, role });
+    },
+    agentStatus: (targetSession) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { applyServerEvent({ type: 'comm_status_response', id: 1, session_id: targetSession, snapshot: { simulated: true, status: 'ready' } } as never); return; }
+      if (sid) conn?.send({ type: 'comm_status', session_id: sid, target_session: targetSession });
+    },
+    agentSummary: (targetSession) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { applyServerEvent({ type: 'comm_summary_response', id: 1, session_id: targetSession, tool_calls: [{ tool_name: 'bash', brief_output: 'simulação' }] } as never); return; }
+      if (sid) conn?.send({ type: 'comm_summary', session_id: sid, target_session: targetSession, limit: 8 });
+    },
+    shareContext: (key, value) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { applyServerEvent({ type: 'comm_context', id: 1, entries: [{ key, value, from_session: sid ?? 'demo', from_name: 'PocketCode (simulação)' }] } as never); return; }
+      if (sid) conn?.send({ type: 'comm_share', session_id: sid, key, value, append: false });
+    },
+    readContext: () => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { demoRuntime('ler contexto compartilhado (simulação)'); return; }
+      if (sid) conn?.send({ type: 'comm_read', session_id: sid });
+    },
+    listChannels: () => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { applyServerEvent({ type: 'comm_channels', id: 1, channels: [{ channel: 'geral', member_count: get().chat.agents.length }] } as never); return; }
+      if (sid) conn?.send({ type: 'comm_list_channels', session_id: sid });
+    },
+    setSwarmLabel: (label) => {
+      const sid = get().chat.sessionId;
+      if (get().demo) { demoRuntime(`label do swarm: ${label || '(limpar)'} (simulação)`); return; }
+      if (sid) conn?.send({ type: 'comm_set_swarm_label', session_id: sid, label });
     },
 
     switchSession: (sessionId, workingDir) => {

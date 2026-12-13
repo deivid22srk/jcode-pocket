@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,6 +51,12 @@ function Reasoning({ entry }: { entry: AssistantEntry }) {
       {open ? <Text style={[typography.bodySmall, { color: colors.textMuted, fontStyle: 'italic' }]}>{entry.reasoning}</Text> : null}
     </View>
   );
+}
+
+function entrySearchText(e: TranscriptEntry): string {
+  if (e.role !== 'assistant') return e.text;
+  const tools = e.tools.map((tl) => `${tl.name} ${tl.output}`).join(' ');
+  return `${e.text} ${e.reasoning} ${tools}`;
 }
 
 function EntryView({ entry }: { entry: TranscriptEntry }) {
@@ -164,6 +170,7 @@ export default function ChatScreen() {
   const transferSession = useStore((s) => s.transferSession);
   const setSessionSaved = useStore((s) => s.setSessionSaved);
   const runSubagent = useStore((s) => s.runSubagent);
+  const loadCompacted = useStore((s) => s.loadCompacted);
   const setSubagentModel = useStore((s) => s.setSubagentModel);
   const runShell = useStore((s) => s.runShell);
   const switchSession = useStore((s) => s.switchSession);
@@ -175,6 +182,8 @@ export default function ChatScreen() {
   const [options, setOptions] = useState<{ title: string; options: DialogOption[]; onSelect: (v: string) => void } | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; multiline?: boolean; optional?: boolean; onSubmit: (v: string) => void } | null>(null);
   const [showTodos, setShowTodos] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQ, setSearchQ] = useState('');
   const [skill, setSkill] = useState<string | null>(null);
 
   const title = chat.sessionTitle || friendlySessionName(chat.sessionId) || 'PocketCode';
@@ -191,6 +200,12 @@ export default function ChatScreen() {
   useEffect(() => {
     if (lastTextLen > 0) listRef.current?.scrollToEnd({ animated: false });
   }, [lastTextLen]);
+
+  const visibleEntries = useMemo(() => {
+    const q = searchQ.trim().toLowerCase();
+    if (!searchOpen || !q) return chat.entries;
+    return chat.entries.filter((e) => entrySearchText(e).toLowerCase().includes(q));
+  }, [chat.entries, searchOpen, searchQ]);
 
   const confirmAlert = (title: string, message: string, onOk: () => void) => {
     Alert.alert(title, message, [
@@ -339,8 +354,12 @@ export default function ChatScreen() {
   };
 
   const menu = () => {
+    const lastUser = [...chat.entries].reverse().find((e) => e.role === 'user' && e.text);
     const items: { text: string; action: () => void; style?: 'default' | 'destructive' }[] = [
       { text: t('plan'), action: () => { refreshTodos(); setShowTodos(true); } },
+      { text: t('searchConversation'), action: () => setSearchOpen((v) => !v) },
+      { text: t('compactedHistory'), action: () => loadCompacted() },
+      ...(lastUser && lastUser.role === 'user' ? [{ text: t('retryLast'), action: () => sendUserText(lastUser.text, []) }] : []),
       { text: t('rename'), action: () => setRenaming(true) },
       { text: t('models'), action: () => router.push('/models') },
       { text: t('cloneSession'), action: () => cloneSession() },
@@ -378,6 +397,20 @@ export default function ChatScreen() {
         </Pressable>
       </View>
 
+      {searchOpen ? (
+        <View style={[styles.searchBar, { backgroundColor: colors.surface2 }]}>
+          <Ionicons name="search-outline" size={18} color={colors.textFaint} />
+          <TextInput
+            value={searchQ} onChangeText={setSearchQ} autoFocus
+            placeholder={t('searchConversation')} placeholderTextColor={colors.textFaint}
+            accessibilityLabel={t('searchConversation')}
+            style={[styles.searchInput, { color: colors.text }]}
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('close')} hitSlop={10} onPress={() => { setSearchOpen(false); setSearchQ(''); }}>
+            <Ionicons name="close" size={20} color={colors.textMuted} />
+          </Pressable>
+        </View>
+      ) : null}
       {demo ? <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}><Banner icon="flask-outline" tone="info" text={t('demoBanner')} /></View> : null}
       {offline ? (
         <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
@@ -408,7 +441,7 @@ export default function ChatScreen() {
         </View>
       ) : (
         <FlashList
-          ref={listRef} data={chat.entries} keyExtractor={(e) => e.id}
+          ref={listRef} data={visibleEntries} keyExtractor={(e) => e.id}
           ListHeaderComponent={
             <View style={styles.dateRow}>
               <Text style={[typography.caption, { color: colors.textFaint }]}>{t('today')}</Text>
@@ -432,7 +465,7 @@ export default function ChatScreen() {
           processing={chat.processing} skills={chat.skills}
           agentName={chat.agents.find((a) => a.session_id === chat.sessionId)?.friendly_name || friendlySessionName(chat.sessionId) || 'jcode'}
           onSend={(text, attachments, activeSkill) => sendUserText(text, attachments, activeSkill)}
-          onStop={stopTurn} onSlashCommand={handleSlashCommand}
+          onStop={stopTurn} onShellCommand={(cmd) => runShell(cmd)} onSlashCommand={handleSlashCommand}
         />
       </View>
 
@@ -520,6 +553,8 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   cursorRow: { paddingTop: 1 },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, marginTop: spacing.sm, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 48 },
+  searchInput: { flex: 1, fontSize: 16, paddingVertical: 8 },
   sheet: { maxHeight: '86%', borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   cmdRow: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 52, paddingVertical: 6, paddingHorizontal: spacing.sm, borderRadius: radius.md },

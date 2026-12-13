@@ -4,7 +4,10 @@
     "slug": "jcode-pocket",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "pocketcode",
+    "scheme": [
+      "jcode",
+      "pocketcode"
+    ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -34,17 +37,27 @@
       "expo-secure-store",
       [
         "expo-camera",
-        { "cameraPermission": "O PocketCode usa a câmera para ler o QR de pareamento do jcode pair." }
+        {
+          "cameraPermission": "O PocketCode usa a c\u00e2mera para ler o QR de pareamento do jcode pair."
+        }
       ],
       [
         "expo-notifications",
-        { "icon": "./assets/icon.png", "color": "#3ED6B5" }
+        {
+          "icon": "./assets/icon.png",
+          "color": "#3ED6B5"
+        }
       ],
       [
         "expo-image-picker",
-        { "photosPermission": "O PocketCode acessa suas fotos para anexar imagens à conversa com o jcode." }
+        {
+          "photosPermission": "O PocketCode acessa suas fotos para anexar imagens \u00e0 conversa com o jcode.",
+          "cameraPermission": "O PocketCode usa a c\u00e2mera para tirar fotos e anexar \u00e0 conversa com o jcode."
+        }
       ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

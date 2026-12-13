@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { radius, spacing, typography } from '../../src/theme/tokens';
 import { useT } from '../../src/i18n/useT';
 import { useStore } from '../../src/store/useStore';
 import { friendlySessionName } from '../../src/lib/reducer';
+import { PromptDialog } from '../../src/components/Dialogs';
 
 export default function AgentsScreen() {
   const { colors } = useTheme();
@@ -16,15 +17,25 @@ export default function AgentsScreen() {
   const router = useRouter();
   const chat = useStore((s) => s.chat);
   const demo = useStore((s) => s.demo);
+  const lang = useStore((s) => s.lang);
   const refreshAgents = useStore((s) => s.refreshAgents);
   const messageAgent = useStore((s) => s.messageAgent);
   const spawnAgent = useStore((s) => s.spawnAgent);
   const switchSession = useStore((s) => s.switchSession);
+  const stopAgent = useStore((s) => s.stopAgent);
+  const assignAgentRole = useStore((s) => s.assignAgentRole);
+  const agentStatus = useStore((s) => s.agentStatus);
+  const agentSummary = useStore((s) => s.agentSummary);
+  const shareContext = useStore((s) => s.shareContext);
+  const readContext = useStore((s) => s.readContext);
+  const listChannels = useStore((s) => s.listChannels);
+  const setSwarmLabel = useStore((s) => s.setSwarmLabel);
 
   const [target, setTarget] = useState<{ id: string; name: string } | null>(null);
   const [spawnOpen, setSpawnOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [label, setLabel] = useState('');
+  const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; onSubmit: (v: string) => void } | null>(null);
 
   const toneFor = (status?: string) => status === 'running' ? 'run' as const : status === 'ready' || status === 'completed' ? 'ok' as const : status === 'failed' ? 'warn' as const : 'off' as const;
 
@@ -39,6 +50,45 @@ export default function AgentsScreen() {
         </View>
         {demo ? <Banner icon="flask-outline" tone="info" text={t('demoBanner')} /> : null}
         {!demo && chat.phase !== 'connected' ? <Banner icon="cloud-offline-outline" tone="warn" text={t('offline')} /> : null}
+        <View style={styles.headActions}>
+          <GhostButton title={t('swarm')} icon="git-network-outline" onPress={() => listChannels()} style={{ flex: 1, minHeight: 44 }} />
+          <GhostButton title="Contexto" icon="document-text-outline" onPress={() => readContext()} style={{ flex: 1, minHeight: 44 }} />
+        </View>
+        <View style={styles.headActions}>
+          <GhostButton title={lang === 'pt' ? 'Compartilhar' : 'Share'} icon="share-outline" onPress={() => setPrompt({
+            title: lang === 'pt' ? 'Compartilhar contexto' : 'Share context',
+            placeholder: lang === 'pt' ? 'chave = valor' : 'key = value',
+            onSubmit: (v) => {
+              const eq = v.indexOf('=');
+              if (eq > 0) shareContext(v.slice(0, eq).trim(), v.slice(eq + 1).trim());
+              else if (v.trim()) shareContext('nota', v.trim());
+            },
+          })} style={{ flex: 1, minHeight: 44 }} />
+          <GhostButton title={lang === 'pt' ? 'Label do swarm' : 'Swarm label'} icon="pricetag-outline" onPress={() => setPrompt({
+            title: lang === 'pt' ? 'Label do swarm' : 'Swarm label',
+            placeholder: chat.swarms[0]?.label ?? 'mobile-sprint',
+            onSubmit: (v) => setSwarmLabel(v.trim()),
+          })} style={{ flex: 1, minHeight: 44 }} />
+        </View>
+        {chat.channels.length ? (
+          <View style={styles.row}>
+            {chat.channels.map((c) => (
+              <Chip key={c.channel} label={`${c.channel} · ${c.memberCount}`} icon="chatbubbles-outline" colors={colors} />
+            ))}
+          </View>
+        ) : null}
+        {chat.sharedContext.length ? (
+          <>
+            <SectionTitle>{lang === 'pt' ? 'Contexto compartilhado' : 'Shared context'}</SectionTitle>
+            {chat.sharedContext.map((en) => (
+              <View key={`${en.key}-${en.fromSession}`} style={[styles.contextCard, { backgroundColor: colors.surface }]}>
+                <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>{en.key}</Text>
+                <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{en.value}</Text>
+                <Text style={[typography.caption, { color: colors.textFaint }]}>{en.fromName ?? friendlySessionName(en.fromSession)}</Text>
+              </View>
+            ))}
+          </>
+        ) : null}
 
         {chat.swarms.length ? (
           <>
@@ -81,6 +131,23 @@ export default function AgentsScreen() {
               <View style={styles.actions}>
                 <GhostButton title={t('messageShort')} icon="chatbubble-outline" onPress={() => { setTarget({ id: a.session_id, name }); setDraft(''); }} style={{ flex: 1, minHeight: 48 }} />
                 <GhostButton title={isCurrent ? t('open') : t('resume')} icon="arrow-forward-outline" onPress={() => { if (!isCurrent) switchSession(a.session_id); router.push('/chat'); }} style={{ flex: 1, minHeight: 48 }} />
+              </View>
+              <View style={styles.actions}>
+                <GhostButton title={lang === 'pt' ? 'Status' : 'Status'} icon="pulse-outline" onPress={() => agentStatus(a.session_id)} style={{ flex: 1, minHeight: 44 }} />
+                <GhostButton title={lang === 'pt' ? 'Resumo' : 'Summary'} icon="list-outline" onPress={() => agentSummary(a.session_id)} style={{ flex: 1, minHeight: 44 }} />
+              </View>
+              <View style={styles.actions}>
+                <GhostButton title={lang === 'pt' ? 'Papel' : 'Role'} icon="person-outline" onPress={() => setPrompt({
+                  title: lang === 'pt' ? `Papel de ${name}` : `${name}'s role`,
+                  placeholder: 'worker / reviewer / verifier…',
+                  onSubmit: (v) => { if (v.trim()) assignAgentRole(a.session_id, v.trim()); },
+                })} style={{ flex: 1, minHeight: 44 }} />
+                <GhostButton title={lang === 'pt' ? 'Parar' : 'Stop'} icon="stop-circle-outline" danger onPress={() => {
+                  Alert.alert(lang === 'pt' ? 'Parar agente' : 'Stop agent', `${name} (${friendlySessionName(a.session_id)})`, [
+                    { text: t('cancel'), style: 'cancel' },
+                    { text: t('stop'), style: 'destructive', onPress: () => stopAgent(a.session_id) },
+                  ]);
+                }} style={{ flex: 1, minHeight: 44 }} />
               </View>
             </View>
           );
@@ -125,6 +192,13 @@ export default function AgentsScreen() {
           </View>
         </View>
       </Modal>
+      <PromptDialog
+        visible={!!prompt}
+        title={prompt?.title ?? ''}
+        placeholder={prompt?.placeholder}
+        onClose={() => setPrompt(null)}
+        onSubmit={(v) => { const cb = prompt?.onSubmit; setPrompt(null); cb?.(v); }}
+      />
     </SafeAreaView>
   );
 }
@@ -133,6 +207,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headActions: { flexDirection: 'row', gap: spacing.sm },
+  contextCard: { borderRadius: radius.lg, padding: spacing.md, gap: 3 },
   iconBtn: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },

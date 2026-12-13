@@ -20,8 +20,8 @@ gateway (sem botão na UI) · 🚫 fora do escopo mobile por enquanto.
 | Parar turno | ✅ `cancel` | Chat | ✅ |
 | Redirecionar durante o turno | ✅ `soft_interrupt` | Chat | ✅ |
 | Enfileirar follow-ups | ✅ fila do servidor + `cancel_soft_interrupts` | Chat | ✅ |
-| Colar/enviar fotos e screenshots | ✅ `message.images: [mediaType, base64][]` | Chat (anexo) | ✅ (≤6 imgs, máx. ~3,5 MB cada) |
-| `!cmd` shell (`input_shell`) | ✅ request existe | — | ⏳ sem UI nesta versão |
+| Colar/enviar fotos e screenshots | ✅ `message.images: [mediaType, base64][]` | Chat (anexo: galeria ou câmera) | ✅ (≤6 imgs, máx. ~3,5 MB cada) |
+| `!cmd` shell (`input_shell`) | ✅ request existe | Chat (`!cmd`, `/shell`, `/git`) | ✅ validado no e2e real (`echo` no host) |
 | Responder `stdin_request` (senha etc.) | ✅ `stdin_response` | — | ⏳ ignorado de propósito (timeout ~1,5s no servidor) |
 | Voz (`transcript`, `voice_activity`) | ✅ | — | 🚫 TUI/desktop |
 
@@ -39,6 +39,10 @@ gateway (sem botão na UI) · 🚫 fora do escopo mobile por enquanto.
 | Apagar sessão | ❌ nenhuma request observada (`clear` limpa a conversa, não apaga) | — | ⏳ sem botão falso |
 | Projetos recentes | `working_dir` do `/health` + recentes locais do aparelho | Sessões (nova) | 🟡 seletor = caminho absoluto colado/digitado; não há API de listar pastas do host |
 | Compactar contexto | ✅ `compact` | Chat (`/compact`) | ✅ |
+| Histórico compactado (lazy) | ✅ `get_compacted_history` | Chat (menu) | ✅ validado no e2e real (26 msgs) |
+| Cap de contexto da sessão | ✅ `set_context_cap` → `context_cap_changed` | Modelos | ✅ validado no e2e real (100k → limpar) |
+| Buscar na conversa / repetir última | cliente (filtro local / reenvio do prompt) | Chat (menu) | ✅ |
+| Abrir pareamento por link `jcode://` | scheme registrado no app (`Linking`) | Pareamento | ✅ tela abre pré-preenchida |
 | Limpar conversa | ✅ `clear` | Chat (`/clear`, confirma) | ✅ |
 | Rewind (`rewind`/`rewind_undo`) | ✅ requests existem | — | ⏳ sem UI |
 
@@ -50,15 +54,15 @@ gateway (sem botão na UI) · 🚫 fora do escopo mobile por enquanto.
 | Lista de swarms | ✅ `comm_list_swarms` → `comm_swarms` | Agentes | ✅ |
 | Mensagem entre agentes | ✅ `comm_message` (`to_session`) | Agentes | ✅ |
 | Criar agente (`comm_spawn`) | ✅ (coordenador) | Agentes | ✅ (prompt inicial + label) |
-| Parar agente (`comm_stop`) / papéis / planos | ✅ requests existem | — | ⏳ sem UI nesta versão |
-| Contexto compartilhado (`comm_share/read`) | ✅ | — | ⏳ sem UI |
+| Parar agente (`comm_stop`) / papéis / status / resumo | ✅ requests existem | Agentes | ✅ validados no e2e real (spawn → papel → stop) |
+| Contexto compartilhado (`comm_share/read`) + canais + label do swarm | ✅ | Agentes | ✅ share/read validados no e2e real; label via `ack`+`comm_swarms` |
 
 ## Modelo, provedor, login, memória, skills, MCP
 
 | Recurso | Gateway? | Tela | Status |
 |---|---|---|---|
 | Modelo atual + disponíveis | ✅ `history.available_models/routes` | Modelos/Chat | ✅ (validado no e2e real com NVIDIA NIM/minimax-m3.1-flash) |
-| Trocar modelo | ✅ `set_model` (legado) · `set_route` estruturado existe | Modelos | 🟡 usa `set_model`; `set_route` pendente (exige `RouteSelection` completo) |
+| Trocar modelo | ✅ `set_model` (legado) + `set_route` estruturado | Modelos | ✅ `set_route` com `RouteSelection` montado da rota (`kind` kebab do serde: `open-ai-compatible`…), validado no e2e real |
 | Esforço de reasoning (`set_reasoning_effort`) | ✅ | Modelos | ✅ |
 | Estado de login/uso | 🟡 `provider_oauth_account_label` no history + `account_usage` | Modelos | 🟡 rótulo/uso quando o servidor envia; troca de conta (`switch_*_account`) sem UI |
 | Memória | ✅ `trigger_memory_extraction`, eventos `memory_*` | Chat (menu) | 🟡 dispara extração; leitura/edição da memória é do CLI (`jcode memory`) |

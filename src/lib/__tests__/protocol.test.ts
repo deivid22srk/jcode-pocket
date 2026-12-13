@@ -1,4 +1,4 @@
-import { gatewayBase, isPrivateOrTailnetHost, parsePairUri, wsUrlFromBase } from '../protocol';
+import { gatewayBase, isPrivateOrTailnetHost, parsePairUri, routeSelectionFor, wsUrlFromBase } from '../protocol';
 
 describe('parsePairUri', () => {
   it('aceita o QR real do jcode pair', () => {
@@ -37,5 +37,22 @@ describe('isPrivateOrTailnetHost', () => {
     expect(isPrivateOrTailnetHost('meu-mac.ts.net')).toBe(true);
     expect(isPrivateOrTailnetHost('example.com')).toBe(false);
     expect(isPrivateOrTailnetHost('8.8.8.8')).toBe(false);
+  });
+});
+
+describe('routeSelectionFor', () => {
+  it('perfil openai-compatible vira kind open-ai-compatible com profile_id', () => {
+    const sel = routeSelectionFor({ model: 'minimaxai/minimax-m3.1-flash', provider: 'NVIDIA NIM', api_method: 'openai-compatible:nvidia', available: true, detail: '' });
+    expect(sel.runtime_key).toEqual({ kind: 'open-ai-compatible', profile_id: 'nvidia' });
+    expect(sel.api_method).toBe('openai-compatible:nvidia');
+    expect(sel.provider_label).toBe('NVIDIA NIM');
+  });
+  it('oauth com conta (@email) vira o kind base claude-o-auth', () => {
+    const sel = routeSelectionFor({ model: 'claude-sonnet-4-5', provider: 'anthropic', api_method: 'claude-oauth@dev@exemplo.com', available: true });
+    expect(sel.runtime_key).toEqual({ kind: 'claude-o-auth' });
+  });
+  it('api key anthropic vira anthropic-api-key', () => {
+    const sel = routeSelectionFor({ model: 'claude-sonnet-4-5', provider: 'anthropic', api_method: 'anthropic-api-key', available: true });
+    expect(sel.runtime_key).toEqual({ kind: 'anthropic-api-key' });
   });
 });

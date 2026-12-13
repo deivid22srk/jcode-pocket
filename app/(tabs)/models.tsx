@@ -26,13 +26,15 @@ export default function ModelsScreen() {
   const chat = useStore((s) => s.chat);
   const demo = useStore((s) => s.demo);
   const setModel = useStore((s) => s.setModel);
+  const setRoute = useStore((s) => s.setRoute);
+  const setContextCap = useStore((s) => s.setContextCap);
   const setEffort = useStore((s) => s.setEffort);
   const checkUsage = useStore((s) => s.checkUsage);
 
   const routes = chat.modelRoutes;
   const list = routes.length
-    ? routes.map((r) => ({ model: r.model, provider: r.provider, available: r.available, detail: r.detail }))
-    : chat.models.map((m) => ({ model: m, provider: chat.provider ?? '', available: true, detail: undefined as string | undefined }));
+    ? routes.map((r) => ({ model: r.model, provider: r.provider, available: r.available, detail: r.detail, apiMethod: r.api_method }))
+    : chat.models.map((m) => ({ model: m, provider: chat.provider ?? '', available: true, detail: undefined as string | undefined, apiMethod: undefined as string | undefined }));
   const usage = usageSummary(chat.accountUsage);
 
   return (
@@ -68,6 +70,16 @@ export default function ModelsScreen() {
           ))}
         </View>
 
+        <SectionTitle>{t('contextCap')}</SectionTitle>
+        <View style={styles.row}>
+          {([null, 100000, 200000, 400000, 1000000] as (number | null)[]).map((v) => (
+            <Chip
+              key={String(v)} label={v == null ? '∞' : v >= 1000000 ? '1M' : `${v / 1000}k`}
+              selected={chat.contextCap === v} colors={colors} onPress={() => setContextCap(v)}
+            />
+          ))}
+        </View>
+
         <SectionTitle>{t('available')}</SectionTitle>
         {list.length ? list.map((m) => {
           const active = m.model === chat.model;
@@ -75,7 +87,7 @@ export default function ModelsScreen() {
             <Pressable
               key={`${m.provider}/${m.model}`} accessibilityRole="button" accessibilityLabel={m.model}
               accessibilityState={{ selected: active, disabled: !m.available }}
-              disabled={!m.available} onPress={() => setModel(m.model)}
+              disabled={!m.available} onPress={() => (m.apiMethod ? setRoute({ model: m.model, provider: m.provider, api_method: m.apiMethod, available: m.available, detail: m.detail }) : setModel(m.model))}
               style={[styles.modelRow, { backgroundColor: colors.surface, borderColor: active ? colors.accent : colors.border, opacity: m.available ? 1 : 0.55 }]}
             >
               <View style={[styles.modelIcon, { backgroundColor: colors.surface2 }]}>

@@ -16,12 +16,13 @@ interface Props {
   onSend: (text: string, attachments: Attachment[], activeSkill: string | null) => void;
   onStop: () => void;
   onSlashCommand: (commandId: string) => void;
+  onShellCommand?: (command: string) => void;
 }
 
 // Composer flutuante estilo Grok Bot/Cue: botão "+" em círculo separado à
 // esquerda, campo pill branco com sombra e botão circular à direita
 // (preto com seta quando há texto; quadrado quando está trabalhando).
-export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand }: Props) {
+export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand }: Props) {
   const { colors } = useTheme();
   const t = useT();
   const [text, setText] = useState('');
@@ -41,14 +42,10 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
     return skills.filter((sk) => !q || sk.toLowerCase().includes(q)).slice(0, 4);
   }, [slashQuery, skills]);
 
-  const pickPhoto = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { Alert.alert(t('attachPhoto'), t('cameraPermission')); return; }
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, base64: true, allowsMultipleSelection: true, selectionLimit: 6 });
-    if (res.canceled) return;
+  const applyAssets = (assets: ImagePicker.ImagePickerAsset[]) => {
     const wasFull = attachments.length >= 6;
     const next: Attachment[] = [];
-    for (const asset of res.assets) {
+    for (const asset of assets) {
       if (!asset.base64) continue;
       // ~3/4 do base64 é o tamanho real; teto espelha o jphone (3,5 MB).
       if (asset.base64.length * 0.75 > 3.5 * 1024 * 1024) { Alert.alert(t('attachPhoto'), t('photoTooLarge')); continue; }
@@ -58,10 +55,39 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
     if (wasFull || attachments.length + next.length > 6) Alert.alert(t('attachPhoto'), t('maxAttachments'));
   };
 
+  const pickPhoto = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) { Alert.alert(t('attachPhoto'), t('cameraPermission')); return; }
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, base64: true, allowsMultipleSelection: true, selectionLimit: 6 });
+    if (!res.canceled) applyAssets(res.assets);
+  };
+
+  const pickCamera = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) { Alert.alert(t('attachPhoto'), t('cameraPermission')); return; }
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.85, base64: true });
+    if (!res.canceled) applyAssets(res.assets);
+  };
+
+  const pickAttach = () => {
+    Alert.alert(t('attachPhoto'), undefined, [
+      { text: t('photoLibrary'), onPress: () => void pickPhoto() },
+      { text: t('camera'), onPress: () => void pickCamera() },
+      { text: t('cancel'), style: 'cancel' },
+    ]);
+  };
+
   const canSend = text.trim().length > 0 || attachments.length > 0;
   const send = () => {
     if (!canSend) return;
     tap();
+    // Prefixo `!` = shell direto na sessão (input_shell), igual a TUI.
+    const trimmed = text.trim();
+    if (trimmed.startsWith('!') && trimmed.length > 1 && onShellCommand) {
+      onShellCommand(trimmed.slice(1).trim());
+      setText(''); setAttachments([]);
+      return;
+    }
     let body = text.trim();
     if (!body) body = attachments.length > 1 ? 'Veja as imagens anexadas.' : 'Veja a imagem anexada.';
     onSend(body, attachments, activeSkill);
@@ -148,7 +174,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
 
       <View style={styles.barRow}>
         <Pressable
-          accessibilityRole="button" accessibilityLabel={t('attachPhoto')} onPress={() => void pickPhoto()}
+          accessibilityRole="button" accessibilityLabel={t('attachPhoto')} onPress={pickAttach}
           style={[styles.plusBtn, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}
         >
           <Ionicons name="add" size={26} color={colors.text} />

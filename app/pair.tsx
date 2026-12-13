@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useGlobalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
@@ -13,7 +13,7 @@ import { useStore } from '../src/store/useStore';
 import { checkHealth, newDeviceId, pairDevice } from '../src/lib/connection';
 import { gatewayBase, isPrivateOrTailnetHost, parsePairUri } from '../src/lib/protocol';
 
-export default function PairScreen() {
+function PairForm({ initialHost, initialPort, initialCode }: { initialHost: string; initialPort: string; initialCode: string }) {
   const { colors } = useTheme();
   const t = useT();
   const router = useRouter();
@@ -22,9 +22,9 @@ export default function PairScreen() {
   const addComputer = useStore((s) => s.addComputer);
   const enterDemo = useStore((s) => s.enterDemo);
 
-  const [host, setHost] = useState('');
-  const [port, setPort] = useState('7643');
-  const [code, setCode] = useState('');
+  const [host, setHost] = useState(initialHost);
+  const [port, setPort] = useState(initialPort);
+  const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -149,3 +149,16 @@ const styles = StyleSheet.create({
   scanOverlay: { position: 'absolute', top: 56, left: 20, right: 20, alignItems: 'center', gap: spacing.md },
   scanClose: { width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
 });
+
+export default function PairScreen() {
+  const params = useGlobalSearchParams<{ host?: string; port?: string; code?: string }>();
+  const key = `${params.host ?? ''}|${params.port ?? ''}|${params.code ?? ''}`;
+  return (
+    <PairForm
+      key={key}
+      initialHost={params.host ?? ''}
+      initialPort={params.port ?? '7643'}
+      initialCode={params.code ?? ''}
+    />
+  );
+}

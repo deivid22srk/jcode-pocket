@@ -66,7 +66,18 @@ export type GatewayRequest =
   | { type: 'set_subagent_model'; id: number; model?: string | null }
   | { type: 'refresh_models'; id: number }
   | { type: 'input_shell'; id: number; command: string }
-  | { type: 'runtime_command'; id: number; command: string; args?: string[] };
+  | { type: 'runtime_command'; id: number; command: string; args?: string[] }
+  | { type: 'set_route'; id: number; selection: Record<string, unknown> }
+  | { type: 'set_context_cap'; id: number; session_id: string; max_context_tokens: number | null }
+  | { type: 'get_compacted_history'; id: number; recent_history: boolean; visible_messages: number }
+  | { type: 'comm_stop'; id: number; session_id: string; target_session: string; force?: boolean }
+  | { type: 'comm_assign_role'; id: number; session_id: string; target_session: string; role: string }
+  | { type: 'comm_set_swarm_label'; id: number; session_id: string; label: string }
+  | { type: 'comm_list_channels'; id: number; session_id: string }
+  | { type: 'comm_share'; id: number; session_id: string; key: string; value: string; append?: boolean }
+  | { type: 'comm_read'; id: number; session_id: string; key?: string }
+  | { type: 'comm_summary'; id: number; session_id: string; target_session: string; limit?: number }
+  | { type: 'comm_status'; id: number; session_id: string; target_session: string };
 
 export interface HistoryEvent {
   type: 'history';
@@ -167,6 +178,12 @@ export type ServerEvent =
   | { type: 'service_tier_changed'; id?: number; service_tier?: string; error?: string; pending?: boolean }
   | { type: 'transport_changed'; id?: number; transport?: string; error?: string }
   | { type: 'reasoning_effort_changed'; id?: number; effort?: string; model?: string; error?: string }
+  | { type: 'comm_context'; id: number; entries: { key: string; value: string; from_session: string; from_name?: string }[] }
+  | { type: 'comm_channels'; id: number; channels: { channel: string; member_count: number }[] }
+  | { type: 'comm_summary_response'; id: number; session_id: string; tool_calls: { tool_name: string; brief_output: string; timestamp_secs?: number }[] }
+  | { type: 'comm_status_response'; id: number; session_id?: string; snapshot: unknown }
+  | { type: 'context_cap_changed'; id: number; session_id: string; max_context_tokens: number | null; effective_budget?: number }
+  | { type: 'compacted_history'; id: number; session_id: string; messages: HistoryMessage[]; compacted_total?: number; compacted_visible?: number; compacted_remaining?: number }
   | { type: string; id?: number; [k: string]: unknown };
 
 export interface HealthResponse {
@@ -190,6 +207,43 @@ export interface PairTarget {
 }
 
 /** URL base http(s) do gateway a partir de host já normalizado. */
+/** Monta o `selection` do `set_route` a partir de uma rota do catalogo,
+ *  espelhando RouteSelection::from_model_route + RuntimeKey::from_api_method
+ *  do Rust (tag `kind` no kebab-case do serde: `open-ai-compatible`,
+ *  `claude-o-auth` — validado contra o servidor real no e2e). */
+export function routeSelectionFor(route: ModelRouteLike): Record<string, unknown> {
+  const method = (route.api_method ?? '').trim();
+  const base = method.split('@')[0].trim().toLowerCase();
+  let runtimeKey: Record<string, unknown>;
+  if (base.startsWith('openai-compatible:')) {
+    const profileId = base.slice('openai-compatible:'.length).trim();
+    runtimeKey = { kind: 'open-ai-compatible', ...(profileId ? { profile_id: profileId } : {}) };
+  } else if (base === 'openai-compatible') {
+    runtimeKey = { kind: 'open-ai-compatible' };
+  } else if (base === 'claude-oauth') runtimeKey = { kind: 'claude-o-auth' };
+  else if (base === 'anthropic-api-key' || base === 'claude-api-key') runtimeKey = { kind: 'anthropic-api-key' };
+  else if (base === 'openai-oauth' || base === 'codex-oauth') runtimeKey = { kind: 'open-a-i-o-auth' };
+  else if (base === 'openai-api-key') runtimeKey = { kind: 'open-a-i-api-key' };
+  else if (base === 'jcode-subscription') runtimeKey = { kind: 'jcode-subscription' };
+  else if (base === 'grok-build' || base === 'grok-build-acp') runtimeKey = { kind: 'grok-build' };
+  else if (base === 'openrouter') runtimeKey = { kind: 'open-router' };
+  else if (base === 'copilot') runtimeKey = { kind: 'copilot' };
+  else if (base === 'cursor') runtimeKey = { kind: 'cursor' };
+  else if (base === 'bedrock') runtimeKey = { kind: 'bedrock' };
+  else if (base === 'code-assist-oauth') runtimeKey = { kind: 'code-assist-o-auth' };
+  else if (base === 'remote-catalog') runtimeKey = { kind: 'remote-catalog' };
+  else if (base === 'current') runtimeKey = { kind: 'current' };
+  else if ((base === 'https' || base === 'acp' || base === 'cli') && route.provider.toLowerCase().includes('antigravity')) runtimeKey = { kind: 'antigravity' };
+  else runtimeKey = { kind: 'other', method };
+  return {
+    model: route.model,
+    runtime_key: runtimeKey,
+    api_method: method,
+    provider_label: route.provider,
+    detail: route.detail ?? '',
+  };
+}
+
 export function gatewayBase(host: string, port: number, secure: boolean): string {
   const h = host.trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
   const hasPort = /:\d+$/.test(h) || (h.startsWith('[') && /\]:\d+$/.test(h));
