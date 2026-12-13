@@ -7,7 +7,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { Banner, Chip } from '../src/components/ui';
 import { Composer } from '../src/components/Composer';
-import { FadeBottom } from '../src/components/FadeBottom';
+import { FadeBottom, FadeTop } from '../src/components/FadeBottom';
 import { OptionsDialog, PromptDialog, type DialogOption } from '../src/components/Dialogs';
 import { SlashRow } from '../src/components/SlashRow';
 import { SLASH_COMMANDS, slashById } from '../src/lib/slash';
@@ -191,8 +191,8 @@ export default function ChatScreen() {
   const title = chat.sessionTitle || friendlySessionName(chat.sessionId) || 'PocketCode';
   // Indicador unico de streaming: os pontos junto a resposta parcial. O
   // cabecalho nao repete a fase (evita 3 indicadores simultaneos).
-  const phaseLabel = chat.phase === 'connected' ? '' : chat.phase === 'reconnecting' ? t('reconnecting') : chat.phase === 'connecting' ? t('connecting') : t('offline');
-  const statusText = chat.processing ? '' : demo ? '' : phaseLabel;
+  // Status de conexao so no banner (offline); subtitulo fica com o modelo.
+  const statusText = '';
 
   useEffect(() => {
     if (nearBottomRef.current) listRef.current?.scrollToEnd({ animated: true });
@@ -442,8 +442,8 @@ export default function ChatScreen() {
       ) : null}
 
       {empty && chat.phase !== 'connected' && chat.phase !== 'unpaired' && !demo ? (
-        <View style={styles.emptyWrap} accessibilityLabel={t('connecting')}>
-          {[0.82, 0.64, 0.74].map((w, i) => (
+        <View style={styles.skeletonWrap} accessibilityLabel={t('connecting')}>
+          {[0.85, 0.6, 0.75].map((w, i) => (
             <View key={i} style={[styles.skeletonBar, { width: `${Math.round(w * 100)}%`, backgroundColor: colors.surface2 }]} />
           ))}
         </View>
@@ -479,6 +479,7 @@ export default function ChatScreen() {
             setShowScrollDown(dist > 400);
           }}
         />
+          <FadeTop color={colors.bg} />
           <FadeBottom color={colors.bg} />
         </View>
       )}
@@ -495,7 +496,7 @@ export default function ChatScreen() {
 
       <View style={[styles.composerWrap, { borderTopColor: colors.border }]}>
         <Composer
-          processing={chat.processing} skills={chat.skills} onSlashOpenChange={setSlashOpen} externalRedirectHint
+          processing={chat.processing} skills={chat.skills} onSlashOpenChange={setSlashOpen} externalRedirectHint disabled={!demo && chat.phase !== 'connected' && chat.phase !== 'unpaired'}
           agentName={chat.agents.find((a) => a.session_id === chat.sessionId)?.friendly_name || friendlySessionName(chat.sessionId) || 'jcode'}
           onSend={(text, attachments, activeSkill) => sendUserText(text, attachments, activeSkill)}
           onStop={stopTurn} onShellCommand={(cmd) => runShell(cmd)} onSlashCommand={handleSlashCommand}
@@ -575,6 +576,7 @@ const styles = StyleSheet.create({
   todos: { margin: spacing.lg, marginBottom: 0, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
   todosHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   skeletonBar: { height: 18, borderRadius: 9, alignSelf: 'flex-start' },
+  skeletonWrap: { flex: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.sm },
   workHint: { flexDirection: 'row', gap: 7, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 10, marginTop: spacing.md, borderRadius: radius.pill },
   statusTxt: { fontSize: 12.5, fontWeight: '600' },
   composerWrap: { paddingTop: spacing.sm, paddingBottom: spacing.md },

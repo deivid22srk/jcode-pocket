@@ -22,12 +22,13 @@ interface Props {
   onModelPress?: () => void;
   onSlashOpenChange?: (open: boolean) => void;
   externalRedirectHint?: boolean;
+  disabled?: boolean;
 }
 
 // Composer flutuante estilo Grok Bot/Cue: botão "+" em círculo separado à
 // esquerda, campo pill branco com sombra e botão circular à direita
 // (preto com seta quando há texto; quadrado quando está trabalhando).
-export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand, modelName, onModelPress, onSlashOpenChange, externalRedirectHint }: Props) {
+export function Composer({ processing, skills, agentName, onSend, onStop, onSlashCommand, onShellCommand, modelName, onModelPress, onSlashOpenChange, externalRedirectHint, disabled }: Props) {
   const { colors } = useTheme();
   const t = useT();
   const [text, setText] = useState('');
@@ -83,7 +84,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
     ]);
   };
 
-  const canSend = text.trim().length > 0 || attachments.length > 0;
+  const canSend = !disabled && (text.trim().length > 0 || attachments.length > 0);
   const send = () => {
     if (!canSend) return;
     tap();
@@ -100,7 +101,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
     setText(''); setAttachments([]); setActiveSkill(null);
   };
 
-  const placeholder = agentName ? `${t('messageToAgent')} ${agentName}…` : t('messagePlaceholder');
+  const placeholder = disabled ? `${t('offline')} — ${t('reconnecting')}…` : agentName ? `${t('messageToAgent')} ${agentName}…` : t('messagePlaceholder');
   const shadow = { shadowColor: colors.shadow, shadowOffset: { width: 0, height: 4 }, shadowOpacity: colors.bg === '#FFFFFF' ? 0.12 : 0.35, shadowRadius: 14, elevation: 6 };
 
   return (
@@ -175,7 +176,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
       ) : null}
 
       <View style={[styles.card, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}>
-        <TextInput
+        <TextInput editable={!disabled}
           ref={inputRef} value={text} onChangeText={setText} multiline accessibilityLabel={t('messagePlaceholder')}
           placeholder={placeholder} placeholderTextColor={colors.textFaint}
           style={[styles.input, { color: colors.text }]}

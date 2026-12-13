@@ -34,6 +34,7 @@ export default function SessionsScreen() {
   const joinDir = (b: string, n: string) => (b.endsWith('/') ? `${b}${n}` : `${b}/${n}`);
   const parentDir = (p: string) => p.replace(/\/[^/]+$/, '') || '/';
   const pickedName = dirListing?.path.split('/').filter(Boolean).pop() ?? '';
+  const checkedEntry = dirListing?.entries.find((e) => isPickedRow(e.name));
   const isPickedRow = (name: string) => !!dirListing && joinDir(dirListing.path, name) === dir.trim();
 
   const filtered = useMemo(() => {
@@ -139,7 +140,7 @@ export default function SessionsScreen() {
                 <Text style={[typography.bodySmall, { color: colors.textMuted }]}>{t('noSubfolders')}</Text>
               ) : null}
             </ScrollView>
-            <PrimaryButton title={pickedName ? `${t('useThisFolder')} ${pickedName}` : t('useThisFolder')} icon="checkmark" disabled={!dirListing || !!dirListing.error} onPress={() => { if (dirListing) setDir(dirListing.path); setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 56 }} />
+            <PrimaryButton title={checkedEntry ? `${t('useThisFolder')} ${checkedEntry.name}` : pickedName ? `${t('useThisFolder')} ${pickedName}` : t('useThisFolder')} icon="checkmark" disabled={!dirListing || !!dirListing.error} onPress={() => { if (dirListing) setDir(checkedEntry ? joinDir(dirListing.path, checkedEntry.name) : dirListing.path); setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 56 }} />
             <GhostButton title={t('close')} icon="close-outline" onPress={() => { setPickerOpen(false); clearDirListing(); }} style={{ minHeight: 48 }} />
           </View>
         </View>

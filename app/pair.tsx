@@ -97,7 +97,7 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
 
         <SectionTitle>{`2 · ${t('manualPair')}`}</SectionTitle>
         <View style={[styles.codeBox, { flexDirection: 'column', alignItems: 'flex-start', backgroundColor: colors.codeBg, borderColor: colors.border }]}>
-          <Text style={[typography.caption, { color: '#9AA3B2' }]}>{t('example')}</Text>
+          <Text style={[typography.caption, { color: '#C3CCD8' }]}>{t('example')}</Text>
           <Text style={{ fontFamily: monoFont, fontSize: 12, lineHeight: 16, color: '#DCE4EC' }}>
             {'jcode://pair?host=…&port=7643&code=######'}
           </Text>

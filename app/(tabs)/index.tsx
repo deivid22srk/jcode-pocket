@@ -37,11 +37,16 @@ export default function HomeScreen() {
     router.push('/chat');
   };
 
+  const clipPreview = (s: string): string => {
+    const c = s.replace(/\s+/g, ' ').trim();
+    return c.length > 120 ? c.slice(0, 120).replace(/\s+\S*$/, '') : c;
+  };
+
   const lastPreview = (entries: TranscriptEntry[]): string => {
     for (let i = entries.length - 1; i >= 0; i--) {
       const e = entries[i];
-      if (e.role === 'assistant' && e.text) return e.text.replace(/\s+/g, ' ').trim();
-      if (e.role === 'user' && e.text) return e.text.replace(/\s+/g, ' ').trim();
+      if (e.role === 'assistant' && e.text) return clipPreview(e.text);
+      if (e.role === 'user' && e.text) return clipPreview(e.text);
     }
     return chat.workingDir ?? '';
   };
