@@ -215,6 +215,8 @@ function finishStreaming(s: ChatState): void {
 }
 
 function system(s: ChatState, text: string, kind: SystemEntry['kind'] = 'info'): void {
+  const last = s.entries[s.entries.length - 1];
+  if (last?.role === 'system' && last.text === text && last.kind === kind) return;
   s.entries.push({ id: lid(), role: 'system', kind, text });
 }
 

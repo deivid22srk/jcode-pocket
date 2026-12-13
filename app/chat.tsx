@@ -80,10 +80,10 @@ function EntryView({ entry }: { entry: TranscriptEntry }) {
   const { colors } = useTheme();
   const t = useT();
 
-  if (entry.role === 'system' && entry.runtime) {
+  if (entry.role === 'system' && (entry.runtime || entry.text.length > 120)) {
     return (
       <View style={styles.assistantWrap}>
-        <View style={[styles.assistantBubble, { backgroundColor: colors.bubbleAssistant }]}>
+        <View style={[styles.assistantBubble, { backgroundColor: colors.bubbleAssistant, borderWidth: entry.kind === 'error' ? 1 : 0, borderColor: colors.danger }]}>
           <MarkdownView text={entry.text} compact />
         </View>
       </View>

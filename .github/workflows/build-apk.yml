@@ -129,9 +129,11 @@ jobs:
           python3 - <<'PY'
           path = 'android/app/build.gradle'
           src = open(path).read()
-          # NÃO usar ndk.abiFilters junto com splits.abi: o AGP rejeita a
-          # combinação ("Conflicting configuration ... abiFilters cannot be
-          # present when splits abi filters are set"). Só splits.abi.
+          ns = src.index('namespace')
+          dc = src.index('defaultConfig {', ns)
+          line_end = src.index('\n', dc)
+          if 'abiFilters' not in src[dc:dc + 400]:
+              src = src[:line_end + 1] + '        ndk { abiFilters "arm64-v8a" }\n' + src[line_end + 1:]
           splits = '''    splits {
               abi {
                   enable true
@@ -145,7 +147,7 @@ jobs:
               assert '    packagingOptions {' in src, 'packagingOptions não encontrado'
               src = src.replace('    packagingOptions {', splits + '    packagingOptions {', 1)
           open(path, 'w').write(src)
-          print('splits.abi arm64-v8a ligado (sem abiFilters: AGP conflita)')
+          print('splits.abi arm64-v8a + abiFilters ligados')
           PY
 
       - name: Build APK (release, arm64-v8a)
