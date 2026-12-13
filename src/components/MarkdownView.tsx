@@ -21,7 +21,7 @@ function InlineText({ nodes, baseStyle }: { nodes: Inline[]; baseStyle?: object 
           onPress={() => { void Linking.openURL(n.href).catch(() => undefined); }} accessibilityRole="link">{n.text}</Text>
       );
     });
-  return <Text style={[baseStyle ?? {}, { color: colors.text }]}>{render(nodes, 'r')}</Text>;
+  return <Text style={[{ color: colors.text }, baseStyle ?? {}]}>{render(nodes, 'r')}</Text>;
 }
 
 function CodeBlock({ lang, code }: { lang: string; code: string }) {
@@ -52,7 +52,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-export function MarkdownView({ text, compact }: { text: string; compact?: boolean }) {
+function MarkdownViewInner({ text, compact }: { text: string; compact?: boolean }) {
   const { colors } = useTheme();
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   return (
@@ -83,7 +83,7 @@ export function MarkdownView({ text, compact }: { text: string; compact?: boolea
               </View>
               {b.rows.map((row, r) => (
                 <View key={r} style={[styles.tr, { borderColor: colors.border }]}>
-                  {row.map((c, j) => <Text key={j} style={[styles.td, { color: colors.textMuted }]}>{parseInline(c)[0]?.kind === 'text' ? (parseInline(c)[0] as { text: string }).text : c}</Text>)}
+                  {row.map((c, j) => <InlineText key={j} nodes={parseInline(c)} baseStyle={[styles.td, { color: colors.textMuted }]} />)}
                 </View>
               ))}
             </View>
@@ -94,6 +94,8 @@ export function MarkdownView({ text, compact }: { text: string; compact?: boolea
     </View>
   );
 }
+
+export const MarkdownView = React.memo(MarkdownViewInner);
 
 const styles = StyleSheet.create({
   inlineCode: { fontFamily: monoFont, fontSize: 13.5, paddingHorizontal: 4, borderRadius: 5, overflow: 'hidden' },

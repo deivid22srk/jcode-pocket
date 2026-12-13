@@ -102,7 +102,7 @@ export function initialChatState(): ChatState {
   };
 }
 
-// --- helpers internos (mutam um rascunho clonado raso) ---------------------
+// --- helpers internos (clone-on-write: nunca mutam o estado anterior) ---
 
 function newAssistant(streaming: boolean): AssistantEntry {
   return { id: lid(), role: 'assistant', text: '', parts: [], tools: [], reasoning: '', reasoningDone: !streaming, reasoningSecs: null, streaming };
@@ -117,10 +117,37 @@ function lastStreaming(s: ChatState): AssistantEntry | null {
   return null;
 }
 
+function cloneAssistant(e: AssistantEntry): AssistantEntry {
+  const tools = e.tools.map((t) => ({ ...t }));
+  const byId = new Map(tools.map((t) => [t.id, t]));
+  return {
+    ...e,
+    tools,
+    parts: e.parts.map((part) => (part.kind === 'text' ? { ...part } : { ...part, tool: byId.get(part.tool.id) ?? { ...part.tool } })),
+  };
+}
+
+/** Substitui a entrada por um clone (parts/tools inclusos) e devolve o clone
+ *  mutavel. Garante que o estado anterior nunca e tocado (FlashList/memo
+ *  dependem de referencia nova para a linha que mudou). */
+function editAssistant(s: ChatState, e: AssistantEntry): AssistantEntry {
+  const copy = cloneAssistant(e);
+  const idx = s.entries.indexOf(e);
+  if (idx >= 0) s.entries[idx] = copy;
+  return copy;
+}
+
+function editUser(s: ChatState, e: UserEntry): UserEntry {
+  const copy: UserEntry = { ...e, images: e.images ? [...e.images] : undefined };
+  const idx = s.entries.indexOf(e);
+  if (idx >= 0) s.entries[idx] = copy;
+  return copy;
+}
+
 function streamingAssistant(s: ChatState): AssistantEntry {
-  let e = lastStreaming(s);
-  if (!e) { e = newAssistant(true); s.entries.push(e); }
-  return e;
+  const found = lastStreaming(s);
+  if (!found) { const e = newAssistant(true); s.entries.push(e); return e; }
+  return editAssistant(s, found);
 }
 
 function appendText(e: AssistantEntry, str: string): void {
@@ -146,15 +173,20 @@ function findTool(s: ChatState, id: string): { entry: AssistantEntry; tool: Tool
     const e = s.entries[i];
     if (e.role === 'assistant') {
       const t = e.tools.find((x) => x.id === id);
-      if (t) return { entry: e, tool: t };
+      if (t) {
+        const entry = editAssistant(s, e);
+        const tool = entry.tools.find((x) => x.id === id);
+        return tool ? { entry, tool } : null;
+      }
     }
   }
   return null;
 }
 
 function finishStreaming(s: ChatState): void {
-  const e = lastStreaming(s);
-  if (!e) return;
+  const found = lastStreaming(s);
+  if (!found) return;
+  const e = editAssistant(s, found);
   e.streaming = false;
   for (const t of e.tools) if (t.status === 'running' || t.status === 'pending') t.status = 'cancelled';
   if (!e.text && !e.tools.length && !e.reasoning) s.entries.splice(s.entries.indexOf(e), 1);
@@ -375,11 +407,12 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
       const q = s.entries.find((x): x is UserEntry => x.role === 'user' && x.queued && x.text === content)
         ?? s.entries.find((x): x is UserEntry => x.role === 'user' && x.queued);
       const prior = lastStreaming(s);
-      if (prior) prior.streaming = false;
+      if (prior) editAssistant(s, prior).streaming = false;
       if (q) {
-        q.queued = false;
-        s.entries.splice(s.entries.indexOf(q), 1);
-        s.entries.push(q);
+        const qc = editUser(s, q);
+        qc.queued = false;
+        s.entries.splice(s.entries.indexOf(qc), 1);
+        s.entries.push(qc);
       } else if (content) {
         s.entries.push(e.display_role === 'system'
           ? { id: lid(), role: 'system', kind: 'info', text: content }
@@ -388,7 +421,7 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
       return s;
     }
     case 'soft_interrupts_cancelled':
-      for (const x of s.entries) if (x.role === 'user' && x.queued) x.queued = false;
+      for (const x of [...s.entries]) if (x.role === 'user' && x.queued) editUser(s, x).queued = false;
       return s;
     case 'peer_user_message':
       finishStreaming(s);
@@ -405,7 +438,7 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
     case 'notification': system(s, `${String(e.from_name ?? friendlySessionName(String(e.from_session ?? '')))}: ${String(e.message ?? '')}`, 'info'); return s;
     case 'interrupted': {
       finishStreaming(s); s.processing = false; s.activeRequestId = null; s.status = '';
-      for (const x of s.entries) if (x.role === 'user' && x.queued) { x.queued = false; x.dropped = true; }
+      for (const x of [...s.entries]) if (x.role === 'user' && x.queued) { const c = editUser(s, x); c.queued = false; c.dropped = true; }
       system(s, 'Parado.', 'warn'); s.lastTurnEndedAt = Date.now(); return s;
     }
     case 'error': {
@@ -424,7 +457,7 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
       const peerTurn = s.activeRequestId == null && (s.processing || !!lastStreaming(s));
       if (ours || peerTurn) {
         finishStreaming(s); s.processing = false; s.activeRequestId = null; s.status = ''; s.lastTurnEndedAt = Date.now();
-        for (const x of s.entries) if (x.role === 'user' && x.queued) x.queued = false;
+        for (const x of [...s.entries]) if (x.role === 'user' && x.queued) editUser(s, x).queued = false;
       }
       return s;
     }

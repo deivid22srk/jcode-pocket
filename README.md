@@ -68,9 +68,10 @@ lint/typecheck/testes → `expo prebuild` → Gradle. Com os secrets
 - [x] 4. Chat streaming + ferramentas + diffs + fila/redirecionar/parar
 - [x] 5. Sessões, agentes/swarm e modelos
 - [x] 6. Extras (fotos, notificações locais, PT/EN, temas) + workflow de APK
-- [ ] Teste em emulador/aparelho Android e conversa completa com um **jcode real**
-      (este ambiente não tem Android SDK/emulador — o APK precisa ser validado
-      no Actions e instalado num aparelho; ver pendências na matriz)
+- [x] Conversa completa com um **jcode real** (v1.7.0) + modelo real via NVIDIA
+      (`minimax-m3.1-flash`) — pelo protocolo e pela UI web ([detalhes](docs/screenshots/etapa-6-e2e-real/README.md))
+- [ ] Teste em emulador/aparelho Android com o APK do Actions
+      (este ambiente não tem Android SDK/emulador; ver pendências na matriz)
 
 ## Créditos e licença
 

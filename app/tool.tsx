@@ -57,10 +57,12 @@ export default function ToolDetailScreen() {
             {changes.map((c) => (
               <Card key={c.path} style={{ gap: spacing.sm }}>
                 <View style={styles.fileHead}>
-                  <Text numberOfLines={2} style={[typography.bodySmall, { color: colors.text, fontWeight: '700', flex: 1 }]}>{c.to ? `${c.path} → ${c.to}` : c.path}</Text>
-                  <Text style={{ color: colors.success, fontWeight: '700', fontSize: 12.5 }}>+{c.added}</Text>
-                  <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12.5 }}>−{c.removed}</Text>
-                  <Chip label={c.status} colors={colors} />
+                  <Text numberOfLines={2} style={[typography.bodySmall, { color: colors.text, fontWeight: '700' }]}>{c.to ? `${c.path} → ${c.to}` : c.path}</Text>
+                  <View style={styles.fileMeta}>
+                    <Text style={{ color: colors.success, fontWeight: '700', fontSize: 12.5 }}>+{c.added}</Text>
+                    <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 12.5 }}>−{c.removed}</Text>
+                    <Chip label={c.status} colors={colors} />
+                  </View>
                 </View>
                 <DiffLines lines={c.diff} />
               </Card>
@@ -97,6 +99,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: spacing.lg, gap: spacing.md },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  fileHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  fileHead: { gap: 6 },
+  fileMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   mono: { fontFamily: 'monospace', fontSize: 12.5, lineHeight: 18, borderRadius: 12, borderWidth: 1, padding: spacing.md, overflow: 'hidden' },
 });

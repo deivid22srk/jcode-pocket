@@ -11,7 +11,7 @@ gateway (sem botão na UI) · 🚫 fora do escopo mobile por enquanto.
 
 | Recurso | Gateway? | Tela | Status |
 |---|---|---|---|
-| Enviar mensagem | ✅ `message` | Chat | ✅ |
+| Enviar mensagem | ✅ `message` | Chat | ✅ (turno real validado fim-a-fim, Etapa 6) |
 | Streaming de texto | ✅ `text_delta`/`text_replace`/`text_suffix_replace` | Chat | ✅ |
 | Reasoning ao vivo | ✅ `reasoning_delta/done` | Chat (card recolhível) | ✅ |
 | Markdown + código c/ destaque + copiar | renderização local dos eventos | Chat | ✅ |
@@ -57,7 +57,7 @@ gateway (sem botão na UI) · 🚫 fora do escopo mobile por enquanto.
 
 | Recurso | Gateway? | Tela | Status |
 |---|---|---|---|
-| Modelo atual + disponíveis | ✅ `history.available_models/routes` | Modelos/Chat | ✅ |
+| Modelo atual + disponíveis | ✅ `history.available_models/routes` | Modelos/Chat | ✅ (validado no e2e real com NVIDIA NIM/minimax-m3.1-flash) |
 | Trocar modelo | ✅ `set_model` (legado) · `set_route` estruturado existe | Modelos | 🟡 usa `set_model`; `set_route` pendente (exige `RouteSelection` completo) |
 | Esforço de reasoning (`set_reasoning_effort`) | ✅ | Modelos | ✅ |
 | Estado de login/uso | 🟡 `provider_oauth_account_label` no history + `account_usage` | Modelos | 🟡 rótulo/uso quando o servidor envia; troca de conta (`switch_*_account`) sem UI |

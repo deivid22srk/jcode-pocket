@@ -31,7 +31,7 @@ export function GhostButton({ title, onPress, icon, danger, style }: {
   return (
     <Pressable
       onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => [styles.btn, styles.btnGhost, { borderColor: 'transparent', backgroundColor: colors.surface2, opacity: pressed ? 0.7 : 1 }, style]}
+      style={({ pressed }) => [styles.btn, styles.btnGhost, { borderColor: colors.border, backgroundColor: colors.surface2, opacity: pressed ? 0.7 : 1 }, style]}
     >
       {icon ? <Ionicons name={icon} size={18} color={danger ? colors.danger : colors.text} /> : null}
       <Text style={[styles.btnText, { color: danger ? colors.danger : colors.text }]}>{title}</Text>

@@ -255,10 +255,6 @@ export const useStore = create<StoreState>((set, get) => {
         const requestId = 1000 + Math.floor(Math.random() * 8000);
         applyLocal({ type: 'local:user', text, queued: chat.processing, requestId: chat.processing ? null : requestId, images: previews });
         if (chat.processing) {
-          applyLocal({ type: 'local:user', text: '', queued: false } as never); // placeholder removido abaixo
-          // desfaz o placeholder: o reducer de demo simples só enfileira
-          const c2 = get().chat;
-          patchChat({ ...c2, entries: c2.entries.slice(0, -1) });
           demoTimers.push(setTimeout(() => {
             applyServerEvent({ type: 'soft_interrupt_injected', content: text } as never);
             demoTimers.push(setTimeout(() => applyServerEvent({ type: 'done', id: requestId, req_type: 'message' } as never), 900));

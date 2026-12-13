@@ -97,7 +97,7 @@ export class GatewayConnection {
   /** Reconexão imediata (ex.: app voltou ao foreground). */
   kick(): void {
     if (this.stopped) return;
-    if (this.connected) { this.send({ type: 'ping', id: 0 } as GatewayRequest); return; }
+    if (this.connected) { this.send({ type: 'ping' }); return; }
     if (this.timer) clearTimeout(this.timer);
     if (!this.ws || this.ws.readyState === WebSocket.CLOSED) this.open();
   }
@@ -116,7 +116,7 @@ export class GatewayConnection {
   setWorkingDir(dir: string | null): void { this.opts.workingDir = dir; }
 
   refreshMeta(): void {
-    const id = this.send({ type: 'get_history', id: 0 } as GatewayRequest);
+    const id = this.send({ type: 'get_history' });
     if (id != null) this.metaOnly.add(id);
   }
 
@@ -140,8 +140,8 @@ export class GatewayConnection {
   }
 
   private subscribe(): void {
-    const req: Extract<GatewayRequest, { type: 'subscribe' }> = {
-      type: 'subscribe', id: 0, client_instance_id: this.opts.instanceId,
+    const req: Omit<Extract<GatewayRequest, { type: 'subscribe' }>, 'id'> = {
+      type: 'subscribe', client_instance_id: this.opts.instanceId,
       continue_on_disconnect: true, client_name: 'PocketCode/1.0.0 (Android)',
     };
     if (this.opts.workingDir) req.working_dir = this.opts.workingDir;

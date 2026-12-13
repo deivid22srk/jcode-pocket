@@ -62,9 +62,9 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   wrap: {
-    position: 'absolute', left: 22, right: 22, height: 62, borderRadius: 999, borderWidth: 1,
+    position: 'absolute', left: 22, right: 22, height: 64, borderRadius: 999, borderWidth: 1,
     flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 4,
     shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.14, shadowRadius: 20, elevation: 8,
   },
-  item: { flex: 1, height: 46, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  item: { flex: 1, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
 });

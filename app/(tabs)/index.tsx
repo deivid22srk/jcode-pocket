@@ -91,7 +91,7 @@ export default function HomeScreen() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15.5 }]}>{pc ? pc.name : t('noComputer')}</Text>
             <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted }]}>
-              {pc ? `${pc.host}:${pc.port} · ${statusLabel}${chat.model ? ` · ${chat.model}` : ''}` : t('noComputerHint')}
+              {pc ? `${pc.host}:${pc.port} · ${statusLabel}${chat.model ? ` · ${chat.model.replace(/^[^/]+\//, '')}` : ''}` : t('noComputerHint')}
             </Text>
           </View>
           <StatusDot tone={online ? 'ok' : 'off'} />

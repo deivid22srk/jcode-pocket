@@ -35,7 +35,7 @@ export function DiffLines({ lines, maxLines }: { lines: { t: string; s: string }
   );
 }
 
-export function ToolCard({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEntry) => void }) {
+function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEntry) => void }) {
   const { colors } = useTheme();
   const t = useT();
   const setSelectedTool = useStore((s) => s.setSelectedTool);
@@ -104,6 +104,8 @@ export function ToolCard({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolE
     </Animated.View>
   );
 }
+
+export const ToolCard = React.memo(ToolCardInner);
 
 const styles = StyleSheet.create({
   card: { borderRadius: 18, borderWidth: 1, padding: spacing.md, gap: spacing.sm },

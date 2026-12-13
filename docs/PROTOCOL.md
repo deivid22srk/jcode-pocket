@@ -29,6 +29,32 @@ port = 7643
 bind_addr = "IP_DO_TAILSCALE"
 ```
 
+### Provedor OpenAI-compatível (validado no teste real)
+
+Para usar um endpoint compatível (ex.: NVIDIA NIM), no mesmo `config.toml`:
+
+```toml
+[provider]
+default_provider = "nvidia"   # ATENÇÃO: é o ID do perfil, não "openai-compatible:nvidia"
+default_model = "minimaxai/minimax-m3.1-flash"
+
+[providers.nvidia]
+type = "openai-compatible"
+base_url = "https://integrate.api.nvidia.com/v1"
+api_key_env = "NVIDIA_API_KEY"   # só o NOME da variável; segredo nunca no arquivo
+default_model = "minimaxai/minimax-m3.1-flash"
+supports_reasoning_effort = false
+
+[[providers.nvidia.models]]
+id = "minimaxai/minimax-m3.1-flash"
+```
+
+> Descoberta do e2e (jcode v1.7.0): `default_provider = "openai-compatible:nvidia"`
+> é ignorado (log `Unknown default_provider ...`) e a sessão cai no fallback
+> de provedores. Com o id puro (`"nvidia"`), o `history` volta como
+> `provider_name: "NVIDIA NIM"` e o modelo configurado. Ver
+> `docs/screenshots/etapa-6-e2e-real/`.
+
 > **Segurança:** `ws://`/`http://` sem TLS **só** em rede privada (Tailscale/LAN).
 > Nunca exponha a 7643 na internet. Com `tailscale serve` o acesso vira
 > `https://…:7643` / `wss://` dentro da tailnet — o app aceita host `https://` e

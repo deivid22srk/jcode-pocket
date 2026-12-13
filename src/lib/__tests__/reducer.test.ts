@@ -77,3 +77,29 @@ describe('streaming + correlação de done por id', () => {
     expect(a?.role === 'assistant' && fileChanges(a.tools).length).toBe(0); // read não altera arquivo
   });
 });
+
+describe('imutabilidade (clone-on-write)', () => {
+  it('text_delta nao muta a entrada do estado anterior e troca a referencia', () => {
+    const s1 = send(initialChatState(), 'oi', 1);
+    const s2 = reduceChat(s1, { type: 'text_delta', text: 'ola' } as never);
+    const s3 = reduceChat(s2, { type: 'text_delta', text: ' mundo' } as never);
+    const a2 = s2.entries.find((e) => e.role === 'assistant');
+    const a3 = s3.entries.find((e) => e.role === 'assistant');
+    expect(a2?.role === 'assistant' && a2.text).toBe('ola');
+    expect(a3?.role === 'assistant' && a3.text).toBe('ola mundo');
+    expect(a2).not.toBe(a3);
+    expect(s2.entries).not.toBe(s3.entries);
+  });
+
+  it('tool_input nao muta a ferramenta do estado anterior', () => {
+    let s = send(initialChatState(), 'edita', 1);
+    s = reduceChat(s, { type: 'tool_start', id: 't1', name: 'edit' } as never);
+    const before = s;
+    const after = reduceChat(s, { type: 'tool_input', id: 't1', delta: '{"a":1}' } as never);
+    const tb = before.entries.find((e) => e.role === 'assistant');
+    const ta = after.entries.find((e) => e.role === 'assistant');
+    expect(tb?.role === 'assistant' && tb.tools[0].rawInput).toBe('');
+    expect(ta?.role === 'assistant' && ta.tools[0].rawInput).toBe('{"a":1}');
+    expect(tb).not.toBe(ta);
+  });
+});

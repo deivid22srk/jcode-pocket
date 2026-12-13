@@ -124,6 +124,10 @@ function EntryView({ entry }: { entry: TranscriptEntry }) {
   );
 }
 
+// Memo por entrada: com o clone-on-write do reducer, so a linha que
+// mudou ganha referencia nova e as demais nao re-renderizam no streaming.
+const EntryViewMemo = React.memo(EntryView);
+
 export default function ChatScreen() {
   const { colors } = useTheme();
   const t = useT();
@@ -249,7 +253,7 @@ export default function ChatScreen() {
               <Text style={[typography.caption, { color: colors.textFaint }]}>{t('today')}</Text>
             </View>
           }
-          renderItem={({ item }) => <EntryView entry={item} />}
+          renderItem={({ item }) => <EntryViewMemo entry={item} />}
           contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}
         />
       )}
