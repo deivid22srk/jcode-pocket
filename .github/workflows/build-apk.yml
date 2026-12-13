@@ -102,7 +102,19 @@ jobs:
                       }}
                   }}'''
           src = src.replace('    buildTypes {', signing + '\n    buildTypes {', 1)
-          src = re.sub(r'(release \{\n\s+)(?!\s*signingConfig)', r'\1signingConfig signingConfigs.release\n', src, count=1)
+          # Liga o signing SOMENTE no buildTypes.release (nunca dentro do bloco
+          # signingConfigs recém-inserido, que vem antes no arquivo).
+          idx = src.index('buildTypes {')
+          head, tail = src[:idx], src[idx:]
+          m = re.search(r'release\s*\{\n', tail)
+          assert m, 'buildTypes.release não encontrado'
+          seg = tail[m.end():]
+          if 'signingConfig signingConfigs.debug' in seg:
+              seg = seg.replace('signingConfig signingConfigs.debug', 'signingConfig signingConfigs.release', 1)
+              tail = tail[:m.end()] + seg
+          else:
+              tail = tail[:m.end()] + '            signingConfig signingConfigs.release\n' + tail[m.end():]
+          src = head + tail
           open(path, 'w').write(src)
           print('signingConfig.release ligado')
           PY
