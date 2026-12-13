@@ -65,9 +65,10 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
     if (!cleanHost) { setErrorField('host'); return; }
     if (digits.length < 6) { setErrorField('code-short'); return; }
     setBusy(true); setErrorField(null);
+    const base = gatewayBase(cleanHost, portNum, secure);
     try {
-      const base = gatewayBase(cleanHost, portNum, secure);
       const health = await checkHealth(base);
+      if (!health.ok) { setErrorField('host-unreachable'); return; }
       const res = await pairDevice(base, digits, deviceId, `PocketCode · ${Platform.OS === 'android' ? 'Android' : Platform.OS}`);
       setOnboarded(true);
       await addComputer({
@@ -75,8 +76,8 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
         workingDir: res.working_dir ?? health.health?.working_dir, serverVersion: res.server_version,
       }, res.token);
       router.replace('/(tabs)');
-    } catch {
-      setErrorField('code-expired');
+    } catch (e) {
+      setErrorField(e instanceof Error && e.message === 'invalid-code' ? 'code-expired' : 'host-unreachable');
     } finally { setBusy(false); }
   };
 
@@ -104,8 +105,9 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
         </View>
 
         <View>
-            <LabeledField label={t('host')} value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false} placeholder="100.x.x.x ou nome.ts.net" keyboardType="url" style={errorField === 'host' ? { borderColor: colors.danger } : undefined} />
+            <LabeledField label={t('host')} value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false} placeholder="100.x.x.x ou nome.ts.net" keyboardType="url" style={errorField === 'host' || errorField === 'host-unreachable' ? { borderColor: colors.danger } : undefined} />
             {errorField === 'host' ? <Text style={[typography.caption, { color: colors.danger, marginTop: 4 }]}>{t('hostRequired')}</Text> : null}
+            {errorField === 'host-unreachable' ? <Text style={[typography.caption, { color: colors.danger, marginTop: 4 }]}>{t('hostUnreachable')}</Text> : null}
           </View>
         <View style={styles.row}>
           <View style={{ width: 120 }}>
