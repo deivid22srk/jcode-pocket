@@ -11,6 +11,10 @@ import { useT } from '../../src/i18n/useT';
 import { useStore } from '../../src/store/useStore';
 import { friendlySessionName } from '../../src/lib/reducer';
 
+const ROLE_LABELS_PT: Record<string, string> = {
+  agent: 'agente', coordinator: 'coordenador', worker: 'executor', reviewer: 'revisor', verifier: 'verificador', planner: 'planejador',
+};
+
 export default function AgentsScreen() {
   const { colors } = useTheme();
   const t = useT();
@@ -59,8 +63,8 @@ export default function AgentsScreen() {
               if (eq > 0) shareContext(v.slice(0, eq).trim(), v.slice(eq + 1).trim());
               else if (v.trim()) shareContext('nota', v.trim());
             },
-          })} style={{ flex: 1, minHeight: 48 }} />
-          <GhostButton title={lang === 'pt' ? 'Mais' : 'More'} icon="ellipsis-horizontal" onPress={() => setTopMenu(true)} style={{ flex: 1, minHeight: 48 }} />
+          })} style={{ minHeight: 52 }} />
+          <GhostButton title={lang === 'pt' ? 'Mais' : 'More'} icon="ellipsis-horizontal" onPress={() => setTopMenu(true)} style={{ minHeight: 52 }} />
         </View>
         {chat.channels.length ? (
           <View style={styles.row}>
@@ -104,7 +108,7 @@ export default function AgentsScreen() {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={styles.nameRow}>
                     <Text numberOfLines={1} style={[typography.heading, { color: colors.text, fontSize: 16 }]}>{name}</Text>
-                    {a.role ? <Chip label={a.role} colors={colors} /> : null}
+                    {a.role ? <Chip label={lang === 'pt' ? (ROLE_LABELS_PT[a.role] ?? a.role) : a.role} colors={colors} /> : null}
                     {isCurrent ? <Chip label={t('current')} selected colors={colors} /> : null}
                   </View>
                   <View style={styles.nameRow}>
@@ -220,9 +224,9 @@ export default function AgentsScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: spacing.lg, gap: spacing.md },
+  content: { padding: spacing.lg, paddingBottom: 110, gap: spacing.md },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headActions: { flexDirection: 'row', gap: spacing.sm },
+  headActions: { gap: spacing.sm },
   stopBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderRadius: 999 },
   contextCard: { borderRadius: radius.lg, padding: spacing.md, gap: 3 },
   iconBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

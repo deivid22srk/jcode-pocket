@@ -79,8 +79,13 @@ export default function HomeScreen() {
         {(() => {
           const inner = (
             <>
-              <View style={[styles.pcIcon, { backgroundColor: colors.surface2 }]}>
-                <Ionicons name="desktop-outline" size={20} color={colors.text} />
+              <View style={[styles.pcIconWrap]}>
+                <View style={[styles.pcIcon, { backgroundColor: colors.surface2 }]}>
+                  <Ionicons name="desktop-outline" size={20} color={colors.text} />
+                </View>
+                <View style={{ position: 'absolute', right: -3, bottom: -3 }}>
+                  <StatusDot tone={pc ? (online ? 'ok' : 'off') : 'off'} />
+                </View>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontWeight: '600', fontSize: 15.5 }]}>{pc ? pc.name : t('noComputer')}</Text>
@@ -88,8 +93,7 @@ export default function HomeScreen() {
                   {pc ? `${pc.host}:${pc.port} · ${statusLabel}${chat.model ? ` · ${chat.model.replace(/^[^/]+\//, '')}` : ''}` : t('noComputerHint')}
                 </Text>
               </View>
-              <StatusDot tone={pc ? (online ? 'ok' : 'off') : 'off'} />
-              {pc ? <Ionicons name="chevron-forward" size={16} color={colors.textFaint} /> : null}
+              {pc || demo ? <Ionicons name="chevron-forward" size={18} color={colors.textFaint} /> : null}
             </>
           );
           // Sem computador pareado (fora do modo demo) a linha é só informativa:
@@ -182,6 +186,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   circleBtn: { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   pcRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, minHeight: 56 },
+  pcIconWrap: { position: 'relative' },
   pcIcon: { width: 48, height: 48, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   sectionHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: spacing.lg, marginBottom: spacing.xs },
   sectionTitle: { fontSize: 19, lineHeight: 24, fontWeight: '700' },

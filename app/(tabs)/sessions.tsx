@@ -81,13 +81,15 @@ export default function SessionsScreen() {
               <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={() => open(sid)} style={styles.rowMain}>
                 <BotBlob name={title} size={50} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={[typography.body, { color: colors.text, fontSize: 15, fontWeight: '600' }]}>{title}</Text>
-                  <Text numberOfLines={1} style={[typography.caption, { color: colors.textFaint, fontFamily: 'monospace' }]}>{friendlySessionName(sid)}</Text>
+                  <Text numberOfLines={2} style={[typography.body, { color: colors.text, fontSize: 15, fontWeight: '600', lineHeight: 20 }]}>{title}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                    <Text numberOfLines={1} style={[typography.caption, { color: colors.textFaint, fontFamily: 'monospace', flexShrink: 1 }]}>{friendlySessionName(sid)}</Text>
+                    {isCurrent ? <Chip label={t('current')} selected colors={colors} /> : null}
+                  </View>
                 </View>
               </Pressable>
-              {isCurrent ? <Chip label={t('current')} selected colors={colors} /> : null}
               {isCurrent ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={t('rename')} hitSlop={8} onPress={() => setRenaming(true)} style={styles.iconBtn}>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('rename')} hitSlop={8} onPress={() => setRenaming(true)} style={[styles.iconBtn, { backgroundColor: colors.surface2, borderRadius: 24 }]}>
                   <Ionicons name="pencil-outline" size={19} color={colors.textMuted} />
                 </Pressable>
               ) : null}

@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chip, EmptyState } from '../src/components/ui';
 import { useTheme } from '../src/theme/useTheme';
-import { monoFont, spacing, typography } from '../src/theme/tokens';
+import { monoFont, radius, spacing, typography } from '../src/theme/tokens';
 import { useT } from '../src/i18n/useT';
 import { useStore } from '../src/store/useStore';
 import { fileContentText, viewerLines } from '../src/lib/diff';
@@ -144,6 +144,11 @@ export default function FileViewerScreen() {
         </ScrollView>
       </ScrollView>
       </View>
+
+      <View style={[styles.previewNote, { backgroundColor: colors.surface2 }]}>
+        <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+        <Text style={[typography.caption, { color: colors.textMuted, flex: 1 }]}>{t('filePreviewNote')}</Text>
+      </View>
     </SafeAreaView>
   );
 }
@@ -159,7 +164,8 @@ const styles = StyleSheet.create({
   segBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   segValue: { minWidth: 46, textAlign: 'center', fontWeight: '700', fontSize: 13.5 },
   wrapPill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 48, borderRadius: 24, paddingHorizontal: 16 },
-  codeBox: { marginHorizontal: spacing.lg, marginBottom: spacing.lg, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  codeBox: { marginHorizontal: spacing.lg, marginBottom: spacing.md, borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
+  previewNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginHorizontal: spacing.lg, borderRadius: radius.xl, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   codeRow: { flexDirection: 'row' },
   gutter: { width: 52, borderRightWidth: 1, paddingTop: spacing.md, paddingBottom: spacing.md, backgroundColor: 'transparent' },
   gutterNo: { fontFamily: monoFont, fontSize: 12, lineHeight: LINE_H, textAlign: 'right', paddingRight: 10 },

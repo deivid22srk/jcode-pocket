@@ -97,7 +97,7 @@ export function LabeledField({ label, style, ...props }: { label: string } & Rea
     <View style={{ gap: spacing.xs }}>
       {label ? <Text style={[typography.caption, { color: colors.textMuted }]}>{label}</Text> : null}
       <TextInput
-        placeholderTextColor={colors.textFaint} accessibilityLabel={label || props.placeholder}
+        placeholderTextColor={colors.textMuted} accessibilityLabel={label || props.placeholder}
         style={[styles.field, { backgroundColor: colors.surface2, borderColor: 'transparent', color: colors.text }, style]}
         {...props}
       />

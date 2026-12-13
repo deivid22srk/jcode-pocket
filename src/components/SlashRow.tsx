@@ -28,6 +28,6 @@ export function SlashRow({ def, lang, onPress, disabled }: {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 56, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.md },
-  name: { fontFamily: monoFont, fontWeight: '700', fontSize: 13.5, minWidth: 108 },
+  row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', minHeight: 56, paddingHorizontal: spacing.sm, paddingVertical: 6, borderRadius: radius.md },
+  name: { fontFamily: monoFont, fontWeight: '700', fontSize: 13.5, minWidth: 92 },
 });

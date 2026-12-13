@@ -105,7 +105,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
       {slashQuery != null && (slashItems.length || slashSkills.length) ? (
         <View style={[styles.slashBox, { backgroundColor: colors.bgElevated, borderColor: colors.border }, shadow]}>
           <Text style={[styles.slashHead, { color: colors.textFaint }]}>{t('slashCommands')}</Text>
-          <ScrollView style={{ maxHeight: 430 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <ScrollView style={{ maxHeight: 348 }} contentContainerStyle={{ paddingBottom: spacing.sm }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {slashItems.map((item) => (
             <SlashRow
               key={item.id} def={item} lang={lang}
@@ -126,7 +126,10 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
                   onPress={() => { tap(); setActiveSkill(sk); setText(''); inputRef.current?.focus(); }}
                 >
                   <Text style={[styles.slashName, { color: colors.text }]}>/{sk}</Text>
-                  <Text style={{ color: colors.textMuted, fontSize: 14.5, fontWeight: '600' }}>{t('skills')}</Text>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={{ color: colors.text, fontSize: 14.5, fontWeight: '600' }}>{t('skills')}</Text>
+                    <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12.5 }}>{lang === 'pt' ? 'Ativa esta skill ao enviar' : 'Activates this skill on send'}</Text>
+                  </View>
                 </Pressable>
               ))}
             </>
@@ -137,7 +140,7 @@ export function Composer({ processing, skills, agentName, onSend, onStop, onSlas
 
       {processing ? (
         <View style={[styles.redirectHint, { backgroundColor: colors.surface2 }]}>
-          <Ionicons name="radio-outline" size={15} color={colors.warn} />
+          <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
           <Text style={{ color: colors.textMuted, fontSize: 12.5, flex: 1 }}>{t('redirectHint')}</Text>
         </View>
       ) : null}
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
   slashBox: { borderWidth: 1, borderRadius: radius.xl, padding: spacing.sm, marginHorizontal: spacing.lg, marginBottom: spacing.sm, gap: 2 },
   slashHead: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase', paddingHorizontal: spacing.sm, paddingVertical: 5 },
   slashItem: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 50, paddingHorizontal: spacing.sm, borderRadius: radius.md },
-  slashName: { fontFamily: 'monospace', fontWeight: '700', fontSize: 13.5, minWidth: 118 },
+  slashName: { fontFamily: 'monospace', fontWeight: '700', fontSize: 13.5, minWidth: 92 },
   redirectHint: { flexDirection: 'row', gap: 7, alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: 9, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.pill },
   attachRow: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, flexWrap: 'wrap' },
   thumbWrap: { position: 'relative' },

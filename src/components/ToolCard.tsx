@@ -16,6 +16,15 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   webfetch: 'globe-outline', web_search: 'globe-outline', websearch: 'globe-outline', todo: 'list-outline',
 };
 
+const TOOL_LABELS_PT: Record<string, string> = {
+  edit: 'editar', write: 'escrever', read: 'ler', multiedit: 'multi-edição',
+  apply_patch: 'patch', grep: 'buscar', agentgrep: 'buscar', web_search: 'busca web', todo: 'tarefas',
+};
+
+function toolLabel(name: string, lang: string): string {
+  return lang === 'pt' ? (TOOL_LABELS_PT[name] ?? name) : name;
+}
+
 export function DiffLines({ lines, maxLines }: { lines: { t: string; s: string }[]; maxLines?: number }) {
   const { colors } = useTheme();
   const shown = maxLines ? lines.slice(0, maxLines) : lines;
@@ -38,6 +47,7 @@ export function DiffLines({ lines, maxLines }: { lines: { t: string; s: string }
 function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEntry) => void }) {
   const { colors } = useTheme();
   const t = useT();
+  const lang = useStore((st) => st.lang);
   const setSelectedTool = useStore((s) => s.setSelectedTool);
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -50,7 +60,7 @@ function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEnt
   return (
     <Animated.View entering={FadeIn.duration(220)} style={[styles.card, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
       <Pressable
-        accessibilityRole="button" accessibilityLabel={`${tool.name} ${summary}`} accessibilityState={{ expanded: open }}
+        accessibilityRole="button" accessibilityLabel={`${toolLabel(tool.name, lang)} ${summary}`} accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)} style={styles.head}
       >
         <View style={[styles.iconBox, { backgroundColor: colors.surface2 }]}>
@@ -58,7 +68,7 @@ function ToolCardInner({ tool, onOpen }: { tool: ToolEntry; onOpen?: (t: ToolEnt
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={styles.titleRow}>
-            <Text style={[styles.toolName, { color: colors.text }]}>{tool.name}</Text>
+            <Text style={[styles.toolName, { color: colors.text }]}>{toolLabel(tool.name, lang)}</Text>
             <Ionicons name={statusIcon} size={16} color={statusColor} />
             {duration ? <Text style={[styles.meta, { color: colors.textFaint }]}>{duration}</Text> : null}
             {tool.status === 'running' || tool.status === 'pending' ? <Text style={[styles.meta, { color: colors.warn }]}>{t('toolRunning')}</Text> : null}
@@ -158,7 +168,7 @@ export function ToolGroup({ tools }: { tools: ToolEntry[] }) {
             return (
               <View key={tool.id} style={{ gap: spacing.sm }}>
                 <Pressable
-                  accessibilityRole="button" accessibilityLabel={`${tool.name} ${summary}`}
+                  accessibilityRole="button" accessibilityLabel={`${toolLabel(tool.name, lang)} ${summary}`}
                   accessibilityState={{ expanded: detailOpen }} disabled={!hasDetail}
                   onPress={() => setExpanded((m) => ({ ...m, [tool.id]: !m[tool.id] }))}
                   style={styles.head}
@@ -168,7 +178,7 @@ export function ToolGroup({ tools }: { tools: ToolEntry[] }) {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <View style={styles.titleRow}>
-                      <Text style={[styles.toolName, { color: colors.text }]}>{tool.name}</Text>
+                      <Text style={[styles.toolName, { color: colors.text }]}>{toolLabel(tool.name, lang)}</Text>
                       <View style={[styles.statusDotSm, { backgroundColor: statusColor }]} />
                       {duration ? <Text style={[styles.meta, { color: colors.textFaint }]}>{duration}</Text> : null}
                     </View>

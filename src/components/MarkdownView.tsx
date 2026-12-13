@@ -34,7 +34,7 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   return (
     <View style={[styles.codeBox, { backgroundColor: colors.codeBg, borderColor: colors.border }]}>
       <View style={styles.codeHead}>
-        <Text style={[styles.lang, { color: '#9AA3B2' }]}>{lang || 'code'}</Text>
+        <Text style={[styles.lang, { color: '#C3CCD8' }]}>{lang || 'code'}</Text>
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('copy')} style={styles.copyBtn}
           onPress={() => { void Clipboard.setStringAsync(code); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
@@ -43,9 +43,13 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
           <Text style={[styles.copyTxt, { color: '#B8BDC7' }]}>{copied ? t('copied') : t('copy')}</Text>
         </Pressable>
       </View>
-      <Text style={styles.codeText}>
-        {tokens.map((tok, i) => <Text key={i} style={{ color: colorFor(tok.kind) }}>{tok.text}</Text>)}
-      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <Text style={styles.codeText}>
+          {tokens.map((tok, j) => (
+            <Text key={j} style={{ color: colorFor(tok.kind) }}>{tok.text}</Text>
+          ))}
+        </Text>
+      </ScrollView>
     </View>
   );
 }
@@ -100,9 +104,9 @@ const styles = StyleSheet.create({
   codeBox: { borderRadius: radius.md, borderWidth: 1, overflow: 'hidden' },
   codeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   lang: { fontFamily: monoFont, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.6 },
-  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 6 },
+  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 10 },
   copyTxt: { fontSize: 12.5, fontWeight: '600' },
-  codeText: { fontFamily: monoFont, fontSize: 13, lineHeight: 19, padding: spacing.md, paddingTop: spacing.sm, flexShrink: 1, flexWrap: 'wrap' },
+  codeText: { fontFamily: monoFont, fontSize: 13, lineHeight: 19, padding: spacing.md, paddingTop: spacing.sm, flexShrink: 0, flexWrap: 'nowrap' },
   hr: { height: 1, marginVertical: 4 },
   quote: { borderLeftWidth: 3, paddingLeft: spacing.md },
   listRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },

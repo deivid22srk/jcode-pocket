@@ -98,8 +98,8 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
         <SectionTitle>{`2 · ${t('manualPair')}`}</SectionTitle>
         <View style={[styles.codeBox, { flexDirection: 'column', alignItems: 'flex-start', backgroundColor: colors.codeBg, borderColor: colors.border }]}>
           <Text style={[typography.caption, { color: '#9AA3B2' }]}>{t('example')}</Text>
-          <Text style={{ fontFamily: monoFont, fontSize: 13, lineHeight: 19, color: '#DCE4EC' }}>
-            {'jcode://pair?host=…&port=7643\n&code=######'}
+          <Text style={{ fontFamily: monoFont, fontSize: 12, lineHeight: 16, color: '#DCE4EC' }}>
+            {'jcode://pair?host=…&port=7643&code=######'}
           </Text>
         </View>
 
@@ -122,12 +122,11 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
           </Text>
         ) : null}
         {errorField ? (
-          <View style={styles.errorRow}>
-            <View style={{ flex: 1 }}><Banner icon="alert-circle-outline" tone="danger" text={t('pairFailed')} /></View>
-            <PrimaryButton title={t('retry')} icon="refresh-outline" onPress={() => void doPair()} style={{ minHeight: 48, paddingHorizontal: 16 }} />
-          </View>
+          <GhostButton title={t('retry')} icon="refresh-outline" onPress={() => void doPair()} style={{ minHeight: 48 }} />
         ) : null}
-        {secure ? (
+        {!secure && !cleanHost ? (
+          <Banner icon="information-circle-outline" tone="info" text={t('hostHintBanner')} />
+        ) : secure ? (
           <Banner icon="lock-closed-outline" tone="success" text={t('secureWarning')} />
         ) : privateNet ? (
           <Banner icon="warning-outline" tone="warn" text={t('insecureWarning')} />
@@ -164,8 +163,8 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
 const styles = StyleSheet.create({
   root: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.sm },
-  backBtn: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  content: { padding: spacing.lg, gap: spacing.md },
+  backBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   codeBox: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', borderWidth: 1, borderRadius: radius.md, padding: spacing.md },
   row: { flexDirection: 'row', gap: spacing.md },
   demoLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48 },

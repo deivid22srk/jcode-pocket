@@ -26,10 +26,10 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={styles.blobs} pointerEvents="none">
-        <View style={[styles.blob, { top: 40, left: -34 }]}><DecoBlob size={82} color="#12B981" variant={0} eyes /></View>
-        <View style={[styles.blob, { top: 110, right: -26 }]}><DecoBlob size={72} color="#FF8A00" variant={2} eyes /></View>
-        <View style={[styles.blob, { bottom: 120, left: -30 }]}><DecoBlob size={72} color="#FF3B7A" variant={1} eyes /></View>
-        <View style={[styles.blob, { bottom: 84, right: -24 }]}><DecoBlob size={64} color="#2E7CF6" variant={3} eyes /></View>
+        <View style={[styles.blob, { top: 48, left: 16 }]}><DecoBlob size={68} color="#12B981" variant={0} eyes /></View>
+        <View style={[styles.blob, { top: 128, right: 16 }]}><DecoBlob size={60} color="#FF8A00" variant={2} eyes /></View>
+        <View style={[styles.blob, { bottom: 150, left: 16 }]}><DecoBlob size={60} color="#FF3B7A" variant={1} eyes /></View>
+        <View style={[styles.blob, { bottom: 92, right: 16 }]}><DecoBlob size={54} color="#2E7CF6" variant={3} eyes /></View>
       </View>
 
       <View style={styles.content}>

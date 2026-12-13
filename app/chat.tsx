@@ -187,7 +187,10 @@ export default function ChatScreen() {
   const [skill, setSkill] = useState<string | null>(null);
 
   const title = chat.sessionTitle || friendlySessionName(chat.sessionId) || 'PocketCode';
-  const statusText = chat.processing ? (chat.status || t('working')) : chat.phase === 'connected' || demo ? '' : null;
+  // Indicador unico de streaming: os pontos junto a resposta parcial. O
+  // cabecalho nao repete a fase (evita 3 indicadores simultaneos).
+  const phaseLabel = chat.phase === 'connected' ? '' : chat.phase === 'reconnecting' ? t('reconnecting') : chat.phase === 'connecting' ? t('connecting') : t('offline');
+  const statusText = chat.processing ? '' : demo ? t('demoBanner').split('—')[0].trim() : phaseLabel;
 
   useEffect(() => {
     if (nearBottomRef.current) listRef.current?.scrollToEnd({ animated: true });
@@ -390,9 +393,9 @@ export default function ChatScreen() {
         >
           <BotBlob name={title} size={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={[typography.heading, { color: colors.text, fontSize: 15 }]}>{title}</Text>
+            <Text numberOfLines={2} style={[typography.heading, { color: colors.text, fontSize: 15, lineHeight: 19 }]}>{title}</Text>
             <Text numberOfLines={1} style={[typography.caption, { color: colors.textMuted, fontSize: 11.5 }]}>
-              {[chat.model, statusText ?? (demo ? t('demoBanner').split('—')[0] : chat.phase)].filter(Boolean).join(' · ') || 'PocketCode'}
+              {[chat.model, statusText].filter(Boolean).join(' · ') || 'PocketCode'}
             </Text>
           </View>
         </Pressable>
@@ -519,7 +522,7 @@ export default function ChatScreen() {
               <Ionicons name="search-outline" size={18} color={colors.textFaint} />
               <TextInput
                 value={sheetQuery} onChangeText={setSheetQuery}
-                placeholder={t('searchSessions')} placeholderTextColor={colors.textFaint}
+                placeholder={t('searchCommands')} placeholderTextColor={colors.textMuted}
                 accessibilityLabel={t('searchConversation')}
                 style={[styles.sheetSearchInput, { color: colors.text }]}
               />
@@ -552,7 +555,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   headCircle: { width: 48, height: 48, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   headPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 5, minHeight: 50, minWidth: 0 },
-  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: spacing.lg },
+  list: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.lg },
   dateRow: { alignItems: 'center', paddingVertical: spacing.sm },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   todos: { margin: spacing.lg, marginBottom: 0, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
