@@ -38,7 +38,14 @@ no log). Sem senha, rode `jcode serve --port 7643` e pareie com o código de
 - **Railway:** crie o serviço com Root Directory `jcode`, Builder
   **Dockerfile**, Dockerfile Path `Dockerfile.pocketcode`; defina as env
   vars `JCODE_PASSWORD` (e a do provedor, ex.: `NVIDIA_API_KEY`) e monte um
-  volume em `/data` para `~/.jcode` persistir. No app, pareie com o domínio
+  volume em `/data` para `~/.jcode` persistir.
+
+> **Servidor no mesmo celular (Termux/proot):** o Android pode congelar o
+> Termux em segundo plano — o `jcode serve` continua no ar, mas para de
+> responder (parece erro de conexao). Antes de parear: rode `termux-wake-lock`
+> no Termux nativo e libere **Bateria -> sem restrições** para o Termux nas
+> configurações do Android. Teste rápido: pareie **logo depois** de iniciar
+> o `jcode serve`, com host `127.0.0.1`. No app, pareie com o domínio
   público do serviço e porta `443`.
 
 ### 2. Pareie no app

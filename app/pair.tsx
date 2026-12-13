@@ -27,6 +27,7 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [errorField, setErrorField] = useState<string | null>(null);
+  const [errorDetail, setErrorDetail] = useState('');
   const [scanning, setScanning] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -64,11 +65,11 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
     const digits = code.trim();
     if (!cleanHost) { setErrorField('host'); return; }
     if (digits.length < 6) { setErrorField('code-short'); return; }
-    setBusy(true); setErrorField(null);
+    setBusy(true); setErrorField(null); setErrorDetail('');
     const base = gatewayBase(cleanHost, portNum, secure);
     try {
       const health = await checkHealth(base);
-      if (!health.ok) { setErrorField('host-unreachable'); return; }
+      if (!health.ok) { setErrorDetail(health.error ?? ''); setErrorField('host-unreachable'); return; }
       const res = await pairDevice(base, digits, deviceId, `PocketCode · ${Platform.OS === 'android' ? 'Android' : Platform.OS}`);
       setOnboarded(true);
       await addComputer({
@@ -77,6 +78,7 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
       }, res.token);
       router.replace('/(tabs)');
     } catch (e) {
+      if (!(e instanceof Error && e.message === 'invalid-code')) setErrorDetail(e instanceof Error ? e.message : 'unreachable');
       setErrorField(e instanceof Error && e.message === 'invalid-code' ? 'code-expired' : 'host-unreachable');
     } finally { setBusy(false); }
   };
@@ -107,7 +109,7 @@ function PairForm({ initialHost, initialPort, initialCode }: { initialHost: stri
         <View>
             <LabeledField label={t('host')} value={host} onChangeText={setHost} autoCapitalize="none" autoCorrect={false} placeholder="100.x.x.x ou nome.ts.net" keyboardType="url" style={errorField === 'host' || errorField === 'host-unreachable' ? { borderColor: colors.danger } : undefined} />
             {errorField === 'host' ? <Text style={[typography.caption, { color: colors.danger, marginTop: 4 }]}>{t('hostRequired')}</Text> : null}
-            {errorField === 'host-unreachable' ? <Text style={[typography.caption, { color: colors.danger, marginTop: 4 }]}>{t('hostUnreachable')}</Text> : null}
+            {errorField === 'host-unreachable' ? <Text style={[typography.caption, { color: colors.danger, marginTop: 4 }]}>{t('hostUnreachable')}{errorDetail ? ' (' + errorDetail + ')' : ''}</Text> : null}
           </View>
         <View style={styles.row}>
           <View style={{ width: 120 }}>
