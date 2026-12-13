@@ -1,8 +1,9 @@
 name: Build Android APK
 
 on:
+  # Pedido do mantenedor: APK so sob demanda (manual ou tag de release).
+  # Push para a main NAO dispara mais build (economiza fila do Actions).
   push:
-    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 

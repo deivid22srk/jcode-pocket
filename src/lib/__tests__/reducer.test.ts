@@ -103,3 +103,33 @@ describe('imutabilidade (clone-on-write)', () => {
     expect(tb).not.toBe(ta);
   });
 });
+
+describe('imagens do servidor (side_pane_images)', () => {
+  const img = (data: string, anchor?: unknown) => ({
+    media_type: 'image/png', data, label: null,
+    source: { kind: 'tool_result', tool_name: 'bash' }, anchor,
+  });
+
+  it('anexa imagem ancorada na ferramenta e deduplica repeticoes', () => {
+    let s = send(initialChatState(), 'cria uma imagem', 1);
+    s = reduceChat(s, { type: 'tool_start', call_id: 'call1', name: 'bash' } as never);
+    s = reduceChat(s, { type: 'side_pane_images', session_id: 's1', images: [img('QUJDRA==', { kind: 'tool_call', id: 'call1' })] } as never);
+    const a = s.entries.find((e) => e.role === 'assistant');
+    expect(a?.role === 'assistant' && a.images?.length).toBe(1);
+    expect(a?.role === 'assistant' && a.images?.[0]?.media_type).toBe('image/png');
+    s = reduceChat(s, { type: 'side_pane_images', images: [img('QUJDRA==', { kind: 'tool_call', id: 'call1' })] } as never);
+    const a2 = s.entries.find((e) => e.role === 'assistant');
+    expect(a2?.role === 'assistant' && a2.images?.length).toBe(1);
+  });
+
+  it('imagem sem ancora vai para o ultimo assistente; user_input e ignorada', () => {
+    let s = send(initialChatState(), 'oi', 1);
+    s = reduceChat(s, { type: 'text_delta', text: 'pronto' } as never);
+    s = reduceChat(s, { type: 'side_pane_images', images: [{ ...img('WFla'), source: { kind: 'user_input' } }] } as never);
+    const before = s.entries.find((e) => e.role === 'assistant');
+    expect(before?.role === 'assistant' && (before.images?.length ?? 0)).toBe(0);
+    s = reduceChat(s, { type: 'side_pane_images', images: [img('WFla')] } as never);
+    const after = s.entries.find((e) => e.role === 'assistant');
+    expect(after?.role === 'assistant' && after.images?.length).toBe(1);
+  });
+});

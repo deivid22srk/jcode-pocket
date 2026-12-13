@@ -18,6 +18,7 @@ import { BotBlob } from '../src/components/Blob';
 import { useTheme } from '../src/theme/useTheme';
 import { radius, spacing, typography } from '../src/theme/tokens';
 import { useT } from '../src/i18n/useT';
+import type { RenderedImageMsg } from '../src/lib/protocol';
 import { useStore } from '../src/store/useStore';
 import { fmtTokens, friendlySessionName, type AssistantEntry, type TranscriptEntry, type ToolEntry, type EntryPart } from '../src/lib/reducer';
 
@@ -81,6 +82,7 @@ function groupParts(parts: EntryPart[]): PartGroup[] {
 function EntryView({ entry, hideReasoning }: { entry: TranscriptEntry; hideReasoning?: boolean }) {
   const { colors } = useTheme();
   const t = useT();
+  const [viewingImage, setViewingImage] = useState<RenderedImageMsg | null>(null);
 
   if (entry.role === 'system' && (entry.runtime || entry.text.length > 120)) {
     return (
@@ -128,15 +130,36 @@ function EntryView({ entry, hideReasoning }: { entry: TranscriptEntry; hideReaso
 
   // assistant: texto limpo (sem bolha) + ferramentas agrupadas recolhíveis
   return (
+    <>
     <View style={styles.assistantWrap}>
       <Reasoning entry={entry} hide={hideReasoning} />
       {groupParts(entry.parts).map((g) => (g.kind === 'text'
         ? <MarkdownView key={g.key} text={g.text} compact={false} />
         : <ToolGroup key={g.key} tools={g.tools} />))}
+      {entry.images?.length ? (
+        <View style={styles.entryImages}>
+          {entry.images.map((img, i) => (
+            <Pressable key={i} accessibilityRole="imagebutton" accessibilityLabel={img.label ?? t('image')} onPress={() => setViewingImage(img)}>
+              <Image source={{ uri: `data:${img.media_type};base64,${img.data}` }} style={[styles.entryImage, { backgroundColor: colors.surface2 }]} resizeMode="contain" accessibilityLabel={img.label ?? undefined} />
+              {img.label ? <Text style={[typography.caption, { color: colors.textMuted }]}>{img.label}</Text> : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {entry.streaming && !entry.parts.some((p) => p.kind === 'text' && p.text.trim()) ? (
         <View style={styles.cursorRow}><StreamingDots /></View>
       ) : null}
     </View>
+    <Modal visible={!!viewingImage} transparent animationType="fade" onRequestClose={() => setViewingImage(null)}>
+      <View style={styles.imageFullBackdrop}>
+        {viewingImage ? <Image source={{ uri: `data:${viewingImage.media_type};base64,${viewingImage.data}` }} style={{ width: '100%', height: '78%' }} resizeMode="contain" accessibilityLabel={viewingImage.label ?? t('image')} /> : null}
+        {viewingImage?.label ? <Text style={{ color: '#fff', textAlign: 'center', marginTop: spacing.md }}>{viewingImage.label}</Text> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={t('close')} hitSlop={8} onPress={() => setViewingImage(null)} style={styles.imageFullClose}>
+          <Ionicons name="close" size={22} color="#fff" />
+        </Pressable>
+      </View>
+    </Modal>
+    </>
   );
 }
 
@@ -160,6 +183,7 @@ export default function ChatScreen() {
   const renameCurrentSession = useStore((s) => s.renameCurrentSession);
   const refreshTodos = useStore((s) => s.refreshTodos);
   const setModel = useStore((s) => s.setModel);
+  const setRoute = useStore((s) => s.setRoute);
   const setEffort = useStore((s) => s.setEffort);
   const runtimeCommand = useStore((s) => s.runtimeCommand);
   const reloadServer = useStore((s) => s.reloadServer);
@@ -179,6 +203,33 @@ export default function ChatScreen() {
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
+  const [showModels, setShowModels] = useState(false);
+  const [modelQuery, setModelQuery] = useState('');
+  // So rotas disponiveis (provedor conectado/configurado no servidor).
+  const pickerRoutes = useMemo(() => {
+    const routes = chat.modelRoutes.length
+      ? chat.modelRoutes.map((r) => ({ model: r.model, provider: r.provider, available: r.available, detail: r.detail, apiMethod: r.api_method }))
+      : chat.models.map((m) => ({ model: m, provider: chat.provider ?? '', available: true, detail: undefined as string | undefined, apiMethod: undefined as string | undefined }));
+    return routes.filter((r) => r.available);
+  }, [chat.modelRoutes, chat.models, chat.provider]);
+  const pickerGroups = useMemo(() => {
+    const q = modelQuery.trim().toLowerCase();
+    const shown = q ? pickerRoutes.filter((r) => `${r.provider} ${r.model} ${r.detail ?? ''}`.toLowerCase().includes(q)) : pickerRoutes;
+    const map = new Map<string, typeof shown>();
+    for (const r of shown) {
+      const arr = map.get(r.provider) ?? [];
+      arr.push(r);
+      map.set(r.provider, arr);
+    }
+    return [...map.entries()];
+  }, [pickerRoutes, modelQuery]);
+  const currentRoute = chat.modelRoutes.find((r) => r.model === chat.model)
+    ?? (chat.model ? { model: chat.model, provider: chat.provider ?? '', available: true, detail: undefined as string | undefined, api_method: undefined as string | undefined } : null);
+  const chooseModel = (m: (typeof pickerRoutes)[number]) => {
+    if (m.apiMethod) setRoute({ model: m.model, provider: m.provider, api_method: m.apiMethod, available: m.available, detail: m.detail });
+    else setModel(m.model);
+    setShowModels(false);
+  };
   const [sheetQuery, setSheetQuery] = useState('');
   const [options, setOptions] = useState<{ title: string; options: DialogOption[]; onSelect: (v: string) => void } | null>(null);
   const [prompt, setPrompt] = useState<{ title: string; placeholder?: string; multiline?: boolean; optional?: boolean; onSubmit: (v: string) => void } | null>(null);
@@ -496,13 +547,76 @@ export default function ChatScreen() {
         </Pressable>
       ) : null}
 
+      <Modal visible={showModels} transparent animationType="fade" onRequestClose={() => setShowModels(false)}>
+        <View style={[styles.sheetBackdrop, { backgroundColor: colors.overlay }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('close')} style={StyleSheet.absoluteFill} onPress={() => setShowModels(false)} />
+          <View style={[styles.sheet, { backgroundColor: colors.bgElevated, borderColor: colors.border }]}>
+            <View style={[styles.grabHandle, { backgroundColor: colors.surface3 }]} />
+            <View style={styles.sheetHead}>
+              <Text style={[typography.heading, { color: colors.text }]}>{t('models')}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('close')} hitSlop={10} onPress={() => setShowModels(false)}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </Pressable>
+            </View>
+            <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {!pickerRoutes.length ? (
+                <Text style={[typography.bodySmall, { color: colors.textMuted, paddingVertical: spacing.md }]}>
+                  {t('noModels')} {t('noModelsHint')}
+                </Text>
+              ) : null}
+              {!modelQuery && currentRoute ? (
+                <View>
+                  <Text style={[styles.pickerGroup, { color: colors.textFaint }]}>{t('recent')}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={currentRoute.model} accessibilityState={{ selected: true }} onPress={() => setShowModels(false)} style={[styles.pickerRow, { backgroundColor: colors.surface2 }]}>
+                    <Ionicons name="cube" size={19} color={colors.text} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>{currentRoute.model.replace(/^[^/]+\//, '')}</Text>
+                      <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12.5 }}>{currentRoute.provider}{currentRoute.detail ? ' \u00b7 ' + currentRoute.detail : ''}</Text>
+                    </View>
+                    {chat.effort ? <Text style={{ color: colors.textMuted, fontSize: 12.5, fontWeight: '600' }}>{chat.effort}</Text> : null}
+                    <Ionicons name="checkmark" size={20} color={colors.text} />
+                  </Pressable>
+                </View>
+              ) : null}
+              {pickerGroups.map(([provider, rows]) => (
+                <View key={provider}>
+                  <Text style={[styles.pickerGroup, { color: colors.textFaint }]}>{provider}</Text>
+                  {rows.map((m) => {
+                    const active = m.model === chat.model;
+                    return (
+                      <Pressable key={`${m.provider}/${m.model}`} accessibilityRole="button" accessibilityLabel={m.model} accessibilityState={{ selected: active }} onPress={() => chooseModel(m)} style={[styles.pickerRow, active ? { backgroundColor: colors.surface2 } : null]}>
+                        <Ionicons name={active ? 'cube' : 'cube-outline'} size={19} color={active ? colors.text : colors.textMuted} />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>{m.model.replace(/^[^/]+\//, '')}</Text>
+                          <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12.5 }}>{m.provider}{m.detail ? ' \u00b7 ' + m.detail : ''}</Text>
+                        </View>
+                        {active ? <Ionicons name="checkmark" size={20} color={colors.text} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
+            </ScrollView>
+            <View style={[styles.sheetSearch, { backgroundColor: colors.surface2 }]}>
+              <Ionicons name="search-outline" size={18} color={colors.textFaint} />
+              <TextInput
+                value={modelQuery} onChangeText={setModelQuery}
+                placeholder={t('searchModels')} placeholderTextColor={colors.textMuted}
+                accessibilityLabel={t('searchModels')}
+                style={[styles.sheetSearchInput, { color: colors.text }]}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       <View style={[styles.composerWrap, { borderTopColor: colors.border }]}>
         <Composer
           processing={chat.processing} skills={chat.skills} onSlashOpenChange={setSlashOpen} externalRedirectHint disabled={!demo && chat.phase !== 'connected' && chat.phase !== 'unpaired'}
           agentName={chat.agents.find((a) => a.session_id === chat.sessionId)?.friendly_name || friendlySessionName(chat.sessionId) || 'jcode'}
           onSend={(text, attachments, activeSkill) => sendUserText(text, attachments, activeSkill)}
           onStop={stopTurn} onShellCommand={(cmd) => runShell(cmd)} onSlashCommand={handleSlashCommand}
-          modelName={chat.model} onModelPress={() => router.push('/models')}
+          modelName={chat.model} onModelPress={() => setShowModels(true)}
         />
       </View>
 
@@ -585,6 +699,12 @@ const styles = StyleSheet.create({
   systemRow: { alignItems: 'center' },
   systemPill: { flexDirection: 'row', gap: 6, alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: 13, minHeight: 34, maxWidth: '92%' },
   userRow: { alignItems: 'flex-end', gap: 6, marginBottom: spacing.lg },
+  entryImages: { gap: spacing.sm },
+  entryImage: { width: '100%', height: 240, borderRadius: 16 },
+  imageFullBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center', padding: spacing.lg },
+  imageFullClose: { position: 'absolute', top: 48, right: 16, width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  pickerGroup: { fontSize: 13, fontWeight: '700', marginTop: spacing.md, marginBottom: spacing.xs, paddingHorizontal: spacing.sm },
+  pickerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.sm, borderRadius: 14 },
   userBubble: { maxWidth: '85%', borderRadius: 26, borderBottomRightRadius: 10, paddingHorizontal: 16, paddingVertical: 12 },
   userImages: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   userImg: { width: 120, height: 120, borderRadius: 14 },

@@ -3,7 +3,7 @@
 // docs/PROTOCOL.md (correlação de `done`/`error` por id, histórico, fila de
 // soft interrupts). Sem DOM/rede — testável com Jest.
 
-import type { AgentInfo, HistoryEvent, HistoryMessage, ModelRouteLike, ServerEvent, SwarmInfo } from './protocol';
+import type { AgentInfo, HistoryEvent, HistoryMessage, ModelRouteLike, RenderedImageMsg, ServerEvent, SwarmInfo } from './protocol';
 
 export type ToolStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
 
@@ -30,6 +30,8 @@ export interface AssistantEntry {
   text: string;
   parts: EntryPart[];
   tools: ToolEntry[];
+  /** Imagens do servidor (side_pane_images/history) renderizadas apos as parts. */
+  images?: RenderedImageMsg[];
   reasoning: string;
   reasoningDone: boolean;
   reasoningSecs: number | null;
@@ -105,6 +107,7 @@ export interface ChatState {
   accountUsage: unknown | null;
   lastTurnEndedAt: number | null;
   lastError: string | null;
+  imageKeys: string[];
 }
 
 let seq = 0;
@@ -120,7 +123,7 @@ export function initialChatState(): ChatState {
     entries: [], agents: [], swarms: [], todosPayload: null, serviceTier: null, transport: null,
     autoreview: null, autojudge: null, memoryEnabled: null, swarmEnabled: null, runtimeResults: [],
     sharedContext: [], channels: [], contextCap: null, compactedCount: 0, compactedVisible: 0, accountUsage: null,
-    lastTurnEndedAt: null, lastError: null,
+    lastTurnEndedAt: null, lastError: null, imageKeys: [],
   };
 }
 
@@ -234,6 +237,41 @@ export function friendlySessionName(sessionId: string | null | undefined): strin
   return m ? m[1] : sessionId.replace(/^session_/, '').slice(0, 16);
 }
 
+const imageKey = (img: RenderedImageMsg): string => `${img.media_type}:${img.data.length}:${img.data.slice(0, 96)}`;
+
+/** Anexa imagens do servidor as entradas do transcript (ancora: ferramenta
+ *  que a produziu; senao, ultimo assistente; dedupe por conteudo). Imagens
+ *  de entrada do usuario (user_input) ja vem como anexo local — pula. */
+function attachRenderedImages(s: ChatState, images?: RenderedImageMsg[]): void {
+  if (!images?.length) return;
+  for (const img of images) {
+    if (!img?.data || !img.media_type) continue;
+    if (img.source?.kind === 'user_input') continue;
+    const key = imageKey(img);
+    if (s.imageKeys.includes(key)) continue;
+    s.imageKeys = [...s.imageKeys, key];
+    let target: AssistantEntry | undefined;
+    const anchor = img.anchor;
+    if (anchor?.kind === 'tool_call' && anchor.id) {
+      target = s.entries.find((en): en is AssistantEntry =>
+        en.role === 'assistant' && (en.tools.some((t) => t.id === anchor.id) || en.parts.some((pt) => pt.kind === 'tool' && pt.tool.id === anchor.id)));
+    }
+    if (!target && typeof img.history_message_index === 'number') {
+      const cand = s.entries[Math.min(img.history_message_index, s.entries.length - 1)];
+      if (cand?.role === 'assistant') target = cand;
+    }
+    if (!target) {
+      target = [...s.entries].reverse().find((en): en is AssistantEntry => en.role === 'assistant');
+    }
+    if (!target) {
+      target = newAssistant(false);
+      s.entries.push(target);
+    }
+    const ti = s.entries.indexOf(target);
+    if (ti >= 0) s.entries[ti] = { ...target, images: [...(target.images ?? []), img] };
+  }
+}
+
 function historyToEntries(messages: HistoryMessage[]): TranscriptEntry[] {
   const out: TranscriptEntry[] = [];
   let assistant: AssistantEntry | null = null;
@@ -304,6 +342,7 @@ function applyHistory(s: ChatState, ev: HistoryEvent, metaOnly: boolean): void {
   const incoming = historyToEntries(ev.messages);
   if (ev.messages_base_count != null && ev.messages_base_count > 0) s.entries.push(...incoming);
   else s.entries = incoming;
+  attachRenderedImages(s, ev.images);
   if (ev.was_interrupted) system(s, 'O turno anterior foi interrompido.', 'warn');
 }
 
@@ -345,6 +384,12 @@ export function reduceChat(prev: ChatState, ev: ReducerEvent): ChatState {
   switch (type) {
     case 'session': s.sessionId = String(e.session_id ?? s.sessionId); return s;
     case 'history': applyHistory(s, e as unknown as HistoryEvent, Boolean(e.meta_only)); return s;
+    case 'side_pane_images':
+      attachRenderedImages(s, (e as { images?: RenderedImageMsg[] }).images);
+      return s;
+    case 'generated_image':
+      // path-only: os bytes vem pelo side_pane_images do mesmo turno.
+      return s;
     case 'state': {
       const proc = Boolean(e.is_processing);
       if (proc && !s.processing) { s.processing = true; s.status = 'working'; }

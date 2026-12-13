@@ -22,6 +22,16 @@ export interface HistoryMessage {
   response_stats?: unknown;
 }
 
+/** Imagem renderizada pelo servidor (base64) — espelha RenderedImage do fork. */
+export interface RenderedImageMsg {
+  media_type: string;
+  data: string;
+  label?: string | null;
+  source?: { kind?: string; tool_name?: string; role?: string } | null;
+  anchor?: { kind: string; id?: string; ordinal?: number } | null;
+  history_message_index?: number;
+}
+
 export interface ModelRouteLike {
   model: string;
   provider: string;
@@ -95,6 +105,7 @@ export interface HistoryEvent {
   skills?: string[];
   total_tokens?: [number, number] | null;
   all_sessions?: string[];
+  images?: RenderedImageMsg[];
   server_name?: string | null;
   server_version?: string | null;
   reasoning_effort?: string | null;
@@ -177,6 +188,8 @@ export type ServerEvent =
   | { type: 'runtime_command_result'; id: number; command: string; data: unknown; message: string }
   | { type: 'provider_configured'; id: number; name: string; message: string }
   | { type: 'dir_listing'; id: number; path: string; entries: { name: string; is_dir: boolean }[]; error?: string | null }
+  | { type: 'side_pane_images'; session_id?: string; images: RenderedImageMsg[] }
+  | { type: 'generated_image'; id: string; path: string; metadata_path?: string; output_format?: string; revised_prompt?: string }
   | { type: 'input_shell_result'; result: { command: string; cwd?: string; output: string; exit_code?: number; duration_ms?: number; truncated?: boolean; failed_to_start?: boolean } }
   | { type: 'resume_all_result'; id: number; resumed: number; skipped: number; message: string; resumed_sessions?: string[] }
   | { type: 'service_tier_changed'; id?: number; service_tier?: string; error?: string; pending?: boolean }
