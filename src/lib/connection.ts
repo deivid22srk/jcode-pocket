@@ -28,7 +28,7 @@ export async function checkHealth(base: string): Promise<{ ok: boolean; health?:
     if (!r.ok || !r.body) return { ok: false, error: `HTTP ${r.status}` };
     return { ok: true, health: r.body };
   } catch (e) {
-    return { ok: false, error: e instanceof Error && e.name === 'AbortError' ? 'timeout' : 'unreachable' };
+    return { ok: false, error: e instanceof Error ? (e.name === 'AbortError' ? 'timeout' : e.message || e.name) : 'unreachable' };
   }
 }
 
