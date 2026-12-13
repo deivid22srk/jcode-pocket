@@ -22,6 +22,9 @@ export default function FileViewerScreen() {
   const [copied, setCopied] = useState(false);
 
   const lines = useMemo(() => (file ? viewerLines(file) : []), [file]);
+  // Arquivo criado/reescrito: o diff é o conteúdo integral — mostrar o código
+  // puro, sem o prefixo '+' de cada linha.
+  const allAdded = file ? file.diff.every((l) => l.t === '+' || l.t === '@') : false;
   const content = useMemo(() => (file ? fileContentText(file) : ''), [file]);
   const tokenColor = (kind: string) =>
     kind === 'keyword' ? '#C792EA' : kind === 'string' ? '#7EE2B0' : kind === 'number' ? '#FFB84D' : kind === 'comment' ? '#66727F' : '#DCE4EC';
@@ -85,7 +88,7 @@ export default function FileViewerScreen() {
                 const fg = l.t === '+' ? colors.diffAddText : l.t === '-' ? colors.diffDelText : undefined;
                 return (
                   <Text key={i} numberOfLines={1} style={[styles.codeLine, bg ? { backgroundColor: bg } : null]}>
-                    <Text style={{ color: fg ?? '#8A94A6' }}>{l.t === ' ' ? ' ' : l.t}</Text>
+                    {!allAdded ? <Text style={{ color: fg ?? '#8A94A6' }}>{l.t === ' ' ? ' ' : l.t}</Text> : null}
                     {tokenizeCode(l.s).map((tok, j) => (
                       <Text key={j} style={{ color: fg ?? tokenColor(tok.kind) }}>{tok.text}</Text>
                     ))}
